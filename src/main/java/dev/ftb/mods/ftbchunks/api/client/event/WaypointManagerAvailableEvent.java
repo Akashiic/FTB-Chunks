@@ -1,8 +1,8 @@
 package dev.ftb.mods.ftbchunks.api.client.event;
 
-import dev.ftb.mods.ftbchunks.api.client.waypoint.WaypointManager;
-
 import java.util.function.Consumer;
+
+import dev.ftb.mods.ftbchunks.api.client.waypoint.WaypointManager;
 
 /// Fired when the [WaypointManager] becomes available, immediately after the client player enters a new
 /// dimension, including initial login.
@@ -12,6 +12,6 @@ import java.util.function.Consumer;
 /// * `FTBChunksClientEvents.WAYPOINT_MANAGER_AVAILABLE` (Fabric)
 @FunctionalInterface
 public interface WaypointManagerAvailableEvent extends Consumer<WaypointManagerAvailableEvent.Data> {
-    record Data(WaypointManager manager) {
-    }
+
+    record Data(WaypointManager manager) {}
 }

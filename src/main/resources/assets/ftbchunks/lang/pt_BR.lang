@@ -332,3 +332,4 @@ ftbchunks.command.bypass_protection_enabled=Ignorar Proteção: On
 ftbchunks.command.bypass_protection_disabled=Ignorar Proteção: Off
 ftbchunks.command.view_loaded=Chunks Carregados: %d. Verifique o mapa para ver os chunks carregados
 ftbchunks.command.waypoint_added=Waypoint '%s' adicionado
+ftbchunks.event_cancelled=Impedido por outro mod

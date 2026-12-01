@@ -1,28 +1,31 @@
 package dev.ftb.mods.ftbchunks.util;
 
-import dev.ftb.mods.ftblibrary.modern.resources.Identifiers;
-import dev.ftb.mods.ftbchunks.config.FTBChunksWorldConfig;
-import dev.ftb.mods.ftblibrary.util.Lazy;
-import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
-import net.minecraft.util.ResourceLocation;
-import dev.ftb.mods.ftblibrary.modern.resources.ResourceKey;
-import dev.ftb.mods.ftblibrary.modern.world.level.Level;
-
 import java.util.Collection;
 import java.util.Set;
 import java.util.function.Predicate;
 
+import net.minecraft.util.ResourceLocation;
+
+import dev.ftb.mods.ftbchunks.config.FTBChunksWorldConfig;
+import dev.ftb.mods.ftblibrary.modern.resources.Identifiers;
+import dev.ftb.mods.ftblibrary.modern.resources.ResourceKey;
+import dev.ftb.mods.ftblibrary.modern.world.level.Level;
+import dev.ftb.mods.ftblibrary.util.Lazy;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
+
 public class DimensionFilter {
-    private static final Lazy<WildcardedRLMatcher> DIMENSION_MATCHER_B
-            = Lazy.of(() -> new WildcardedRLMatcher(FTBChunksWorldConfig.CLAIM_DIMENSION_BLACKLIST.get()));
-    private static final Lazy<WildcardedRLMatcher> DIMENSION_MATCHER_W
-            = Lazy.of(() -> new WildcardedRLMatcher(FTBChunksWorldConfig.CLAIM_DIMENSION_WHITELIST.get()));
-    private static final Lazy<WildcardedRLMatcher> NO_WILDERNESS
-            = Lazy.of(() -> new WildcardedRLMatcher(FTBChunksWorldConfig.NO_WILDERNESS_DIMENSIONS.get()));
+
+    private static final Lazy<WildcardedRLMatcher> DIMENSION_MATCHER_B = Lazy
+        .of(() -> new WildcardedRLMatcher(FTBChunksWorldConfig.CLAIM_DIMENSION_BLACKLIST.get()));
+    private static final Lazy<WildcardedRLMatcher> DIMENSION_MATCHER_W = Lazy
+        .of(() -> new WildcardedRLMatcher(FTBChunksWorldConfig.CLAIM_DIMENSION_WHITELIST.get()));
+    private static final Lazy<WildcardedRLMatcher> NO_WILDERNESS = Lazy
+        .of(() -> new WildcardedRLMatcher(FTBChunksWorldConfig.NO_WILDERNESS_DIMENSIONS.get()));
 
     public static boolean isDimensionOK(ResourceKey<Level> levelKey) {
         ResourceLocation name = levelKey.identifier();
-        return !getDimensionBlacklist().test(name) && (getDimensionWhitelist().isEmpty() || getDimensionWhitelist().test(name));
+        return !getDimensionBlacklist().test(name)
+            && (getDimensionWhitelist().isEmpty() || getDimensionWhitelist().test(name));
     }
 
     public static boolean isNoWildernessDimension(ResourceKey<Level> levelKey) {
@@ -48,6 +51,7 @@ public class DimensionFilter {
     }
 
     private static class WildcardedRLMatcher implements Predicate<ResourceLocation> {
+
         private final Set<String> namespaces = new ObjectOpenHashSet<>();
         private final Set<ResourceLocation> reslocs = new ObjectOpenHashSet<>();
 

@@ -1,11 +1,10 @@
 package dev.ftb.mods.ftbchunks.api;
 
-import net.minecraft.world.World;
-import dev.ftb.mods.ftbchunks.api.event.CustomMinYEvent;
-import dev.ftb.mods.ftblibrary.modern.core.BlockPos;
-import dev.ftb.mods.ftblibrary.modern.world.level.Level;
-
 import java.util.OptionalInt;
+
+import net.minecraft.world.World;
+
+import dev.ftb.mods.ftblibrary.modern.core.BlockPos;
 
 /// Functional interface to allow custom minimum Y levels to be returned for a given dimension and block position.
 /// The intention of this is to allow for custom areas of a map to be concealed from FTB Chunks mapping.
@@ -13,6 +12,7 @@ import java.util.OptionalInt;
 /// See [CustomMinYEvent] event for information about registering this method, on both client and server.
 @FunctionalInterface
 public interface LevelMinYCalculator {
+
     /// Return the minimum effective mapping level for a given level and block position.
     ///
     /// @param level the level

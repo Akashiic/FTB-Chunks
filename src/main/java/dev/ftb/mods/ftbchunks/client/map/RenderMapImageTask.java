@@ -1,5 +1,20 @@
 package dev.ftb.mods.ftbchunks.client.map;
 
+import java.awt.Color;
+import java.awt.image.BufferedImage;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.util.Objects;
+import java.util.Random;
+import java.util.function.Consumer;
+
+import javax.imageio.ImageIO;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.WorldClient;
+
+import org.jetbrains.annotations.Nullable;
+
 import dev.ftb.mods.ftbchunks.client.map.color.BlockColor;
 import dev.ftb.mods.ftbchunks.client.map.color.BlockColors;
 import dev.ftb.mods.ftbchunks.client.map.color.ColorUtils;
@@ -8,165 +23,158 @@ import dev.ftb.mods.ftbchunks.config.FTBChunksClientConfig;
 import dev.ftb.mods.ftbchunks.net.LoadedChunkViewPacket;
 import dev.ftb.mods.ftblibrary.icon.Color4I;
 import dev.ftb.mods.ftblibrary.math.XZ;
+import dev.ftb.mods.ftblibrary.modern.core.BlockPos;
 import dev.ftb.mods.ftblibrary.platform.Platform;
 import dev.ftb.mods.ftbteams.api.FTBTeamsAPI;
 import dev.ftb.mods.ftbteams.api.Team;
 import dev.ftb.mods.ftbteams.api.property.TeamProperties;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.WorldClient;
-import dev.ftb.mods.ftblibrary.modern.core.BlockPos;
-import org.jetbrains.annotations.Nullable;
-
-import javax.imageio.ImageIO;
-import java.awt.*;
-import java.awt.image.BufferedImage;
-import java.io.OutputStream;
-import java.nio.file.Files;
-import java.util.Objects;
-import java.util.Random;
-import java.util.function.Consumer;
 
 public class RenderMapImageTask implements MapTask {
-	private static boolean alwaysRenderChunksOnMap = false;
 
-	public final MapRegion region;
-	private static final boolean exportImages = true;
-	private final Consumer<MapImage> onFinished;
+    private static boolean alwaysRenderChunksOnMap = false;
 
-	private final MapImage regionImage;
+    public final MapRegion region;
+    private static final boolean exportImages = true;
+    private final Consumer<MapImage> onFinished;
 
-	public RenderMapImageTask(MapRegion r, Consumer<MapImage> onFinished) {
-		region = r;
-		this.onFinished = onFinished;
+    private final MapImage regionImage;
 
-		// Set up the canvas
-		regionImage = new MapImage(512, 512);
-		regionImage.fillRect(0, 0, 512, 512, 0);
-	}
+    public RenderMapImageTask(MapRegion r, Consumer<MapImage> onFinished) {
+        region = r;
+        this.onFinished = onFinished;
 
-	private static int getHeight(MapMode m, int whf, short data, short height) {
-		if ((((data & 0xFFFF) >> 15) & 1) != 0 && m != MapMode.TOPOGRAPHY) {
-			if (whf == 0) {
-				return 62;
-			}
+        // Set up the canvas
+        regionImage = new MapImage(512, 512);
+        regionImage.fillRect(0, 0, 512, 512, 0);
+    }
 
-			return ((int) height / whf) * whf + whf - 1;
-		}
+    private static int getHeight(MapMode m, int whf, short data, short height) {
+        if ((((data & 0xFFFF) >> 15) & 1) != 0 && m != MapMode.TOPOGRAPHY) {
+            if (whf == 0) {
+                return 62;
+            }
 
-		return height;
-	}
+            return ((int) height / whf) * whf + whf - 1;
+        }
 
-	public static void setAlwaysRenderChunksOnMap(boolean alwaysRenderChunksOnMap) {
-		RenderMapImageTask.alwaysRenderChunksOnMap = alwaysRenderChunksOnMap;
-	}
+        return height;
+    }
 
-	private int[][] initColors(BiomeBlendMode blendMode, MapRegionData data, ColorsFromRegion getter) {
-		int[] colors = getter.getColors(data);
-		int blend = blendMode.getBlendRadius();
-		int size = 512 + blend * 2;
-		int[][] newColors = new int[size][size];
+    public static void setAlwaysRenderChunksOnMap(boolean alwaysRenderChunksOnMap) {
+        RenderMapImageTask.alwaysRenderChunksOnMap = alwaysRenderChunksOnMap;
+    }
 
-		int posX = region.pos.x();
-		int posZ = region.pos.z();
-		int @Nullable [] rWW = blend == 0 ? null : region.dimension.getColors(posX - 1, posZ, getter);
-		int @Nullable [] rEE = blend == 0 ? null : region.dimension.getColors(posX + 1, posZ, getter);
-		int @Nullable [] rNN = blend == 0 ? null : region.dimension.getColors(posX, posZ - 1, getter);
-		int @Nullable [] rSS = blend == 0 ? null : region.dimension.getColors(posX, posZ + 1, getter);
+    private int[][] initColors(BiomeBlendMode blendMode, MapRegionData data, ColorsFromRegion getter) {
+        int[] colors = getter.getColors(data);
+        int blend = blendMode.getBlendRadius();
+        int size = 512 + blend * 2;
+        int[][] newColors = new int[size][size];
 
-		int @Nullable [] rNW = blend == 0 ? null : region.dimension.getColors(posX - 1, posZ - 1, getter);
-		int @Nullable [] rSW = blend == 0 ? null : region.dimension.getColors(posX - 1, posZ + 1, getter);
-		int @Nullable [] rNE = blend == 0 ? null : region.dimension.getColors(posX + 1, posZ - 1, getter);
-		int @Nullable [] rSE = blend == 0 ? null : region.dimension.getColors(posX + 1, posZ + 1, getter);
+        int posX = region.pos.x();
+        int posZ = region.pos.z();
+        int @Nullable [] rWW = blend == 0 ? null : region.dimension.getColors(posX - 1, posZ, getter);
+        int @Nullable [] rEE = blend == 0 ? null : region.dimension.getColors(posX + 1, posZ, getter);
+        int @Nullable [] rNN = blend == 0 ? null : region.dimension.getColors(posX, posZ - 1, getter);
+        int @Nullable [] rSS = blend == 0 ? null : region.dimension.getColors(posX, posZ + 1, getter);
 
-		for (int i = 0; i < 512; i++) {
-			for (int j = 0; j < 512; j++) {
-				newColors[i + blend][j + blend] = colors[i + j * 512];
-			}
+        int @Nullable [] rNW = blend == 0 ? null : region.dimension.getColors(posX - 1, posZ - 1, getter);
+        int @Nullable [] rSW = blend == 0 ? null : region.dimension.getColors(posX - 1, posZ + 1, getter);
+        int @Nullable [] rNE = blend == 0 ? null : region.dimension.getColors(posX + 1, posZ - 1, getter);
+        int @Nullable [] rSE = blend == 0 ? null : region.dimension.getColors(posX + 1, posZ + 1, getter);
 
-			for (int j = 0; j < blend; j++) {
-				if (rWW != null) {
-					newColors[j][i + blend] = rWW[j + 512 - blend + i * 512];
-				}
+        for (int i = 0; i < 512; i++) {
+            for (int j = 0; j < 512; j++) {
+                newColors[i + blend][j + blend] = colors[i + j * 512];
+            }
 
-				if (rEE != null) {
-					newColors[j + 512 + blend][i + blend] = rEE[j + i * 512];
-				}
+            for (int j = 0; j < blend; j++) {
+                if (rWW != null) {
+                    newColors[j][i + blend] = rWW[j + 512 - blend + i * 512];
+                }
 
-				if (rNN != null) {
-					newColors[i + blend][j] = rNN[i + (j + 512 - blend) * 512];
-				}
+                if (rEE != null) {
+                    newColors[j + 512 + blend][i + blend] = rEE[j + i * 512];
+                }
 
-				if (rSS != null) {
-					newColors[i + blend][j + blend + 512] = rSS[i + j * 512];
-				}
-			}
-		}
+                if (rNN != null) {
+                    newColors[i + blend][j] = rNN[i + (j + 512 - blend) * 512];
+                }
 
-		for (int i = 0; i < blend; i++) {
-			for (int j = 0; j < blend; j++) {
-				if (rNW != null) {
-					newColors[i][j] = rNW[i + 512 - blend + (j + 512 - blend) * 512];
-				}
+                if (rSS != null) {
+                    newColors[i + blend][j + blend + 512] = rSS[i + j * 512];
+                }
+            }
+        }
 
-				if (rNE != null) {
-					newColors[i + 512 + blend][j] = rNE[i + (j + 512 - blend) * 512];
-				}
+        for (int i = 0; i < blend; i++) {
+            for (int j = 0; j < blend; j++) {
+                if (rNW != null) {
+                    newColors[i][j] = rNW[i + 512 - blend + (j + 512 - blend) * 512];
+                }
 
-				if (rSW != null) {
-					newColors[i][j + 512 + blend] = rSW[i + 512 - blend + j * 512];
-				}
+                if (rNE != null) {
+                    newColors[i + 512 + blend][j] = rNE[i + (j + 512 - blend) * 512];
+                }
 
-				if (rSE != null) {
-					newColors[i + 512 + blend][j + 512 + blend] = rSE[i + j * 512];
-				}
-			}
-		}
+                if (rSW != null) {
+                    newColors[i][j + 512 + blend] = rSW[i + 512 - blend + j * 512];
+                }
 
-		if (exportImages && FTBChunksClientConfig.DEBUG_INFO.get()) {
-			BufferedImage export = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
+                if (rSE != null) {
+                    newColors[i + 512 + blend][j + 512 + blend] = rSE[i + j * 512];
+                }
+            }
+        }
 
-			for (int y = 0; y < size; y++) {
-				for (int x = 0; x < size; x++) {
-					export.setRGB(x, y, newColors[x][y]);
-				}
-			}
+        if (exportImages && FTBChunksClientConfig.DEBUG_INFO.get()) {
+            BufferedImage export = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
 
-			var parent = Platform.get().paths().gamePath().resolve("local/ftbchunks/debug/");
-			if (!Files.exists(parent)) {
-				try {
-					Files.createDirectories(parent);
-				} catch (Exception ex) {
-					ex.printStackTrace();
-				}
-			}
+            for (int y = 0; y < size; y++) {
+                for (int x = 0; x < size; x++) {
+                    export.setRGB(x, y, newColors[x][y]);
+                }
+            }
 
-			try (OutputStream stream = Files.newOutputStream(parent.resolve(region + "-" + getter.getName() + ".png"))) {
-				ImageIO.write(export, "PNG", stream);
-			} catch (Exception ex) {
-				ex.printStackTrace();
-			}
-		}
+            var parent = Platform.get()
+                .paths()
+                .gamePath()
+                .resolve("local/ftbchunks/debug/");
+            if (!Files.exists(parent)) {
+                try {
+                    Files.createDirectories(parent);
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                }
+            }
 
-		return newColors;
-	}
+            try (
+                OutputStream stream = Files.newOutputStream(parent.resolve(region + "-" + getter.getName() + ".png"))) {
+                ImageIO.write(export, "PNG", stream);
+            } catch (Exception ex) {
+                ex.printStackTrace();
+            }
+        }
 
-	private int[][] initFoliage(BiomeBlendMode blend, MapRegionData data) {
-		return initColors(blend, data, ColorsFromRegion.FOLIAGE);
-	}
+        return newColors;
+    }
 
-	private int[][] initGrass(BiomeBlendMode blend, MapRegionData data) {
-		return initColors(blend, data, ColorsFromRegion.GRASS);
-	}
+    private int[][] initFoliage(BiomeBlendMode blend, MapRegionData data) {
+        return initColors(blend, data, ColorsFromRegion.FOLIAGE);
+    }
 
-	private int[][] initWater(BiomeBlendMode blend, MapRegionData data) {
-		return initColors(blend, data, ColorsFromRegion.WATER);
-	}
+    private int[][] initGrass(BiomeBlendMode blend, MapRegionData data) {
+        return initColors(blend, data, ColorsFromRegion.GRASS);
+    }
 
-	private Color4I getColor(BiomeBlendMode blendMode, int[][] colors, int ax, int az) {
-		return blendMode.doBlending(colors, ax, az);
-	}
+    private int[][] initWater(BiomeBlendMode blend, MapRegionData data) {
+        return initColors(blend, data, ColorsFromRegion.WATER);
+    }
 
-	@Override
+    private Color4I getColor(BiomeBlendMode blendMode, int[][] colors, int ax, int az) {
+        return blendMode.doBlending(colors, ax, az);
+    }
+
+    @Override
 	public void runMapTask() {
 		if (region.dimension.getManager().isInvalid()) {
 			return;
@@ -380,8 +388,8 @@ public class RenderMapImageTask implements MapTask {
 		this.onFinished.accept(regionImage);
 	}
 
-	@Override
-	public String toString() {
-		return "RenderMapImageTask@" + region.pos;
-	}
+    @Override
+    public String toString() {
+        return "RenderMapImageTask@" + region.pos;
+    }
 }

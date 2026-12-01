@@ -1,22 +1,25 @@
 package dev.ftb.mods.ftbchunks.data;
 
+import java.util.Date;
+
+import org.jspecify.annotations.Nullable;
+
 import com.google.common.primitives.Ints;
+
 import dev.ftb.mods.ftbchunks.api.ClaimedChunk;
 import dev.ftb.mods.ftbchunks.client.map.MapChunk;
 import dev.ftb.mods.ftblibrary.modern.network.FriendlyByteBuf;
 import dev.ftb.mods.ftblibrary.modern.network.codec.StreamCodec;
-import org.jspecify.annotations.Nullable;
-
-import java.util.Date;
 
 public record ChunkSyncInfo(int x, int z, boolean claimed, int relativeTimeClaimed, boolean forceLoaded,
-                            int relativeTimeForceLoaded, boolean expires, int relativeForceLoadExpiryTime) {
+    int relativeTimeForceLoaded, boolean expires, int relativeForceLoadExpiryTime) {
     // NOTE: relative times are sent in seconds rather than milliseconds
-    //  (int rather than long for network sync efficiency)
-    //  allows for offsets of up to ~2 billion seconds, which is 62 years - should be enough...
-    //  (come back to me with a bug report in 2085 if not)
+    // (int rather than long for network sync efficiency)
+    // allows for offsets of up to ~2 billion seconds, which is 62 years - should be enough...
+    // (come back to me with a bug report in 2085 if not)
 
     public static StreamCodec<FriendlyByteBuf, ChunkSyncInfo> STREAM_CODEC = new StreamCodec<>() {
+
         @Override
         public ChunkSyncInfo decode(FriendlyByteBuf buf) {
             int x = buf.readInt();
@@ -29,7 +32,15 @@ public record ChunkSyncInfo(int x, int z, boolean claimed, int relativeTimeClaim
                 boolean expires = (flags & 0x02) != 0;
                 int relativeTimeForceLoaded = forceLoaded ? buf.readInt() : 0;
                 int relativeForceLoadExpiryTime = expires ? buf.readInt() : 0;
-                return new ChunkSyncInfo(x, z, true, relativeTimeClaimed, forceLoaded, relativeTimeForceLoaded, expires, relativeForceLoadExpiryTime);
+                return new ChunkSyncInfo(
+                    x,
+                    z,
+                    true,
+                    relativeTimeClaimed,
+                    forceLoaded,
+                    relativeTimeForceLoaded,
+                    expires,
+                    relativeForceLoadExpiryTime);
             } else {
                 return new ChunkSyncInfo(x, z, false, 0, false, 0, false, 0);
             }
@@ -58,12 +69,15 @@ public record ChunkSyncInfo(int x, int z, boolean claimed, int relativeTimeClaim
         if (claimedChunk != null) {
             boolean forceLoaded = claimedChunk.isForceLoaded();
             boolean expires = claimedChunk.getForceLoadExpiryTime() > 0L;
-            return new ChunkSyncInfo(x, z, true,
-                    millisToSeconds(now - claimedChunk.getTimeClaimed()),
-                    forceLoaded,
-                    forceLoaded ? millisToSeconds(now - claimedChunk.getForceLoadedTime()) : 0,
-                    expires,
-                    expires ? millisToSeconds(claimedChunk.getForceLoadExpiryTime() - now) : 0);
+            return new ChunkSyncInfo(
+                x,
+                z,
+                true,
+                millisToSeconds(now - claimedChunk.getTimeClaimed()),
+                forceLoaded,
+                forceLoaded ? millisToSeconds(now - claimedChunk.getForceLoadedTime()) : 0,
+                expires,
+                expires ? millisToSeconds(claimedChunk.getForceLoadExpiryTime() - now) : 0);
         } else {
             return new ChunkSyncInfo(x, z, false, 0, false, 0, false, 0);
         }

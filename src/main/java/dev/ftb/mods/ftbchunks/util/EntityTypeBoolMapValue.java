@@ -1,6 +1,12 @@
 package dev.ftb.mods.ftbchunks.util;
 
+import java.util.Map;
+
+import org.apache.commons.lang3.mutable.MutableInt;
+import org.jspecify.annotations.Nullable;
+
 import com.mojang.serialization.Codec;
+
 import dev.ftb.mods.ftbchunks.client.gui.EntityIconSettingsScreen;
 import dev.ftb.mods.ftblibrary.client.config.ConfigCallback;
 import dev.ftb.mods.ftblibrary.client.config.EditableConfigGroup;
@@ -10,13 +16,9 @@ import dev.ftb.mods.ftblibrary.client.gui.widget.Widget;
 import dev.ftb.mods.ftblibrary.config.value.AbstractMapValue;
 import dev.ftb.mods.ftblibrary.config.value.Config;
 import dev.ftb.mods.ftblibrary.modern.network.chat.Component;
-import net.minecraft.util.ResourceLocation;
-import org.apache.commons.lang3.mutable.MutableInt;
-import org.jspecify.annotations.Nullable;
-
-import java.util.Map;
 
 public class EntityTypeBoolMapValue extends AbstractMapValue<Boolean> {
+
     public EntityTypeBoolMapValue(Config parent, String key, Map<String, Boolean> defaultValue) {
         super(parent, key, defaultValue, Codec.BOOL);
     }
@@ -27,6 +29,7 @@ public class EntityTypeBoolMapValue extends AbstractMapValue<Boolean> {
     }
 
     public static class EntityTypeBoolMapConfigValue extends EditableConfigValue<Map<String, Boolean>> {
+
         @Override
         public void onClicked(Widget clickedWidget, MouseButton button, ConfigCallback callback) {
             new EntityIconSettingsScreen(false).openGui();
@@ -46,7 +49,8 @@ public class EntityTypeBoolMapValue extends AbstractMapValue<Boolean> {
                     }
                 }
             }
-            return Component.translatable("ftbchunks.gui.enabled_disabled_count", enabled.intValue(), disabled.intValue());
+            return Component
+                .translatable("ftbchunks.gui.enabled_disabled_count", enabled.intValue(), disabled.intValue());
         }
     }
 

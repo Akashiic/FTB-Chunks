@@ -6,11 +6,28 @@
   "target": "@env(DEFAULT)",
   "compatibilityLevel": "JAVA_8",
   "mixins": [
+    "BlockDynamicLiquidMixin",
+    "BlockFarmlandMixin",
+    "BlockFireMixin",
+    "BlockPistonBaseMixin",
+    "BlockStaticLiquidMixin",
+    "EntityAIBreakDoorGriefingMixin",
+    "EntityAIEatGrassGriefingMixin",
+    "EntityBoatDamageMixin",
+    "EntityDragonGriefingMixin",
+    "EntityEnderCrystalDamageMixin",
+    "EntityEndermanGriefingMixin",
+    "EntityHangingDamageMixin",
+    "EntityItemFrameDamageMixin",
+    "EntityMinecartDamageMixin",
+    "EntitySilverfishGriefingMixin",
+    "EntityWitherGriefingMixin",
+    "TeleporterMixin"
   ],
   "client": [
+    "client.NetHandlerPlayClientMixin"
   ],
-  "server": [
-  ],
+  "server": [],
   "injectors": {
     "defaultRequire": 1
   }

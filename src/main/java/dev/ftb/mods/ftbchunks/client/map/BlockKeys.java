@@ -11,46 +11,46 @@ import org.jspecify.annotations.Nullable;
 /// (written by hand in colour files) mean every metadata value.
 public final class BlockKeys {
 
-	public static final ResourceLocation AIR = new ResourceLocation("minecraft", "air@0");
+    public static final ResourceLocation AIR = new ResourceLocation("minecraft", "air@0");
 
-	private BlockKeys() {}
+    private BlockKeys() {}
 
-	public static ResourceLocation of(@Nullable Block block, int meta) {
-		if (block == null || block == Blocks.air) {
-			return AIR;
-		}
-		String name = Block.blockRegistry.getNameForObject(block);
-		if (name == null) {
-			return AIR;
-		}
-		int colon = name.indexOf(':');
-		String domain = colon < 0 ? "minecraft" : name.substring(0, colon);
-		String path = colon < 0 ? name : name.substring(colon + 1);
-		return new ResourceLocation(domain, path + "@" + (meta & 15));
-	}
+    public static ResourceLocation of(@Nullable Block block, int meta) {
+        if (block == null || block == Blocks.air) {
+            return AIR;
+        }
+        String name = Block.blockRegistry.getNameForObject(block);
+        if (name == null) {
+            return AIR;
+        }
+        int colon = name.indexOf(':');
+        String domain = colon < 0 ? "minecraft" : name.substring(0, colon);
+        String path = colon < 0 ? name : name.substring(colon + 1);
+        return new ResourceLocation(domain, path + "@" + (meta & 15));
+    }
 
-	/// The registry name without the metadata, `modid:name`.
-	public static String blockName(ResourceLocation key) {
-		String path = key.getResourcePath();
-		int at = path.indexOf('@');
-		return key.getResourceDomain() + ":" + (at < 0 ? path : path.substring(0, at));
-	}
+    /// The registry name without the metadata, `modid:name`.
+    public static String blockName(ResourceLocation key) {
+        String path = key.getResourcePath();
+        int at = path.indexOf('@');
+        return key.getResourceDomain() + ":" + (at < 0 ? path : path.substring(0, at));
+    }
 
-	public static int meta(ResourceLocation key) {
-		String path = key.getResourcePath();
-		int at = path.indexOf('@');
-		if (at < 0) {
-			return 0;
-		}
-		try {
-			return Integer.parseInt(path.substring(at + 1)) & 15;
-		} catch (NumberFormatException e) {
-			return 0;
-		}
-	}
+    public static int meta(ResourceLocation key) {
+        String path = key.getResourcePath();
+        int at = path.indexOf('@');
+        if (at < 0) {
+            return 0;
+        }
+        try {
+            return Integer.parseInt(path.substring(at + 1)) & 15;
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
 
-	public static Block block(ResourceLocation key) {
-		Block block = Block.getBlockFromName(blockName(key));
-		return block == null ? Blocks.air : block;
-	}
+    public static Block block(ResourceLocation key) {
+        Block block = Block.getBlockFromName(blockName(key));
+        return block == null ? Blocks.air : block;
+    }
 }

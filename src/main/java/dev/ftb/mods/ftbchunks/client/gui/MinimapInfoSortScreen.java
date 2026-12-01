@@ -1,6 +1,13 @@
 package dev.ftb.mods.ftbchunks.client.gui;
 
-import dev.ftb.mods.ftblibrary.modern.resources.Identifiers;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Map;
+
+import net.minecraft.util.ResourceLocation;
+
 import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
 import dev.ftb.mods.ftbchunks.api.client.minimap.MinimapInfoComponent;
 import dev.ftb.mods.ftbchunks.api.client.minimap.TranslatedOption;
@@ -8,18 +15,21 @@ import dev.ftb.mods.ftbchunks.client.FTBChunksClient;
 import dev.ftb.mods.ftbchunks.config.FTBChunksClientConfig;
 import dev.ftb.mods.ftblibrary.client.gui.screens.AbstractThreePanelScreen;
 import dev.ftb.mods.ftblibrary.client.gui.theme.Theme;
-import dev.ftb.mods.ftblibrary.client.gui.widget.*;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Button;
+import dev.ftb.mods.ftblibrary.client.gui.widget.ContextMenuItem;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Panel;
+import dev.ftb.mods.ftblibrary.client.gui.widget.SimpleButton;
+import dev.ftb.mods.ftblibrary.client.gui.widget.TextField;
+import dev.ftb.mods.ftblibrary.client.gui.widget.ToggleableButton;
 import dev.ftb.mods.ftblibrary.client.icon.IconHelper;
 import dev.ftb.mods.ftblibrary.client.util.ClientTextComponentUtils;
 import dev.ftb.mods.ftblibrary.icon.Color4I;
 import dev.ftb.mods.ftblibrary.icon.Icon;
 import dev.ftb.mods.ftblibrary.icon.Icons;
-import dev.ftb.mods.ftblibrary.util.TooltipList;
 import dev.ftb.mods.ftblibrary.modern.client.gui.GuiGraphics;
 import dev.ftb.mods.ftblibrary.modern.network.chat.Component;
-import net.minecraft.util.ResourceLocation;
-
-import java.util.*;
+import dev.ftb.mods.ftblibrary.modern.resources.Identifiers;
+import dev.ftb.mods.ftblibrary.util.TooltipList;
 
 public class MinimapInfoSortScreen extends AbstractThreePanelScreen<MinimapInfoSortScreen.MinimapInfoSortEntry> {
 
@@ -29,7 +39,8 @@ public class MinimapInfoSortScreen extends AbstractThreePanelScreen<MinimapInfoS
         super();
         setHeight(200);
         setWidth(200);
-        FTBChunksClientConfig.MINIMAP_INFO_ORDER.get().forEach(s -> infoSortList.add(Identifiers.parse(s)));
+        FTBChunksClientConfig.MINIMAP_INFO_ORDER.get()
+            .forEach(s -> infoSortList.add(Identifiers.parse(s)));
         showBottomPanel(false);
         setRenderBlur(false);
     }
@@ -60,6 +71,7 @@ public class MinimapInfoSortScreen extends AbstractThreePanelScreen<MinimapInfoS
     }
 
     protected class CustomTopPanel extends TopPanel {
+
         private final TextField titleLabel = new TextField(this);
 
         @Override
@@ -81,7 +93,8 @@ public class MinimapInfoSortScreen extends AbstractThreePanelScreen<MinimapInfoS
 
         public MinimapInfoSortEntry(Panel panel) {
             super(panel);
-            for (MinimapInfoComponent minimapComponent : FTBChunksAPI.clientApi().getMinimapComponents()) {
+            for (MinimapInfoComponent minimapComponent : FTBChunksAPI.clientApi()
+                .getMinimapComponents()) {
                 entryMap.put(minimapComponent.id(), new InfoEntry(minimapComponent, MinimapInfoSortEntry.this));
             }
         }
@@ -106,6 +119,7 @@ public class MinimapInfoSortScreen extends AbstractThreePanelScreen<MinimapInfoS
     }
 
     public class InfoEntry extends Panel {
+
         private final Button down;
         private final Button up;
         private final SimpleButton hideButton;
@@ -115,24 +129,47 @@ public class MinimapInfoSortScreen extends AbstractThreePanelScreen<MinimapInfoS
 
         public InfoEntry(MinimapInfoComponent infoComponent, Panel panel) {
             super(panel);
-            hideButton = new ToggleableButton(this, !isComponentDisabled(infoComponent), Icons.VISIBILITY_SHOW, Icons.VISIBILITY_HIDE, (widget, newState) -> setComponentEnabled(infoComponent, newState));
-            down = new SortScreenButton(InfoEntry.this, Component.translatable("ftbchunks.gui.move_up"), Icons.UP, (widget, button) -> move(false, isShiftKeyDown()));
-            up = new SortScreenButton(InfoEntry.this, Component.translatable("ftbchunks.gui.move_down"), Icons.DOWN, (widget, button) -> move(true, isShiftKeyDown()));
-            configButton = new SimpleButton(InfoEntry.this, Component.translatable("gui.settings"), Icons.SETTINGS, (widget, button) -> {
-                List<ContextMenuItem> items = new ArrayList<>();
-                for (TranslatedOption translatedOption : infoComponent.getConfigComponents()) {
-                    ContextMenuItem item = new ContextMenuItem(Component.translatable(translatedOption.translationKey()), isTranslatedOptionEnabled(infoComponent, translatedOption) ? Icons.ACCEPT : Icons.REMOVE_GRAY, (button1) -> setTranslatedOptionEnabled(infoComponent, translatedOption));
-                    items.add(item);
-                }
-                openContextMenu(items);
-                playClickSound();
-            }) {
+            hideButton = new ToggleableButton(
+                this,
+                !isComponentDisabled(infoComponent),
+                Icons.VISIBILITY_SHOW,
+                Icons.VISIBILITY_HIDE,
+                (widget, newState) -> setComponentEnabled(infoComponent, newState));
+            down = new SortScreenButton(
+                InfoEntry.this,
+                Component.translatable("ftbchunks.gui.move_up"),
+                Icons.UP,
+                (widget, button) -> move(false, isShiftKeyDown()));
+            up = new SortScreenButton(
+                InfoEntry.this,
+                Component.translatable("ftbchunks.gui.move_down"),
+                Icons.DOWN,
+                (widget, button) -> move(true, isShiftKeyDown()));
+            configButton = new SimpleButton(
+                InfoEntry.this,
+                Component.translatable("gui.settings"),
+                Icons.SETTINGS,
+                (widget, button) -> {
+                    List<ContextMenuItem> items = new ArrayList<>();
+                    for (TranslatedOption translatedOption : infoComponent.getConfigComponents()) {
+                        ContextMenuItem item = new ContextMenuItem(
+                            Component.translatable(translatedOption.translationKey()),
+                            isTranslatedOptionEnabled(infoComponent, translatedOption) ? Icons.ACCEPT
+                                : Icons.REMOVE_GRAY,
+                            (button1) -> setTranslatedOptionEnabled(infoComponent, translatedOption));
+                        items.add(item);
+                    }
+                    openContextMenu(items);
+                    playClickSound();
+                }) {
+
                 @Override
                 public void drawIcon(GuiGraphics graphics, Theme theme, int x, int y, int w, int h) {
                     super.drawIcon(graphics, theme, x, y, 12, 12);
                 }
             };
             field = new TextField(InfoEntry.this) {
+
                 @Override
                 public void addMouseOverText(TooltipList list) {
                     list.add(infoComponent.description());
@@ -140,7 +177,6 @@ public class MinimapInfoSortScreen extends AbstractThreePanelScreen<MinimapInfoS
             };
             this.infoComponent = infoComponent;
         }
-
 
         @Override
         public void addWidgets() {
@@ -153,7 +189,8 @@ public class MinimapInfoSortScreen extends AbstractThreePanelScreen<MinimapInfoS
             }
             add(hideButton);
             add(field);
-            if(!infoComponent.getConfigComponents().isEmpty()) {
+            if (!infoComponent.getConfigComponents()
+                .isEmpty()) {
                 add(configButton);
             }
         }
@@ -165,10 +202,14 @@ public class MinimapInfoSortScreen extends AbstractThreePanelScreen<MinimapInfoS
             hideButton.setPosAndSize(width - 18, height / 6 + 2, 12, 12);
             field.setPosAndSize(16, 8, width - 37, height);
             field.setPosAndSize(16, 8, width - 37, height);
-            if(!infoComponent.getConfigComponents().isEmpty()) {
+            if (!infoComponent.getConfigComponents()
+                .isEmpty()) {
                 configButton.setPos(width - 18 - 14, height / 6 + 2);
             }
-            field.setText(ClientTextComponentUtils.ellipsize(getTheme().getFont(), infoComponent.displayName(), hideButton.getPosX() - 14 - 5).getString());
+            field.setText(
+                ClientTextComponentUtils
+                    .ellipsize(getTheme().getFont(), infoComponent.displayName(), hideButton.getPosX() - 14 - 5)
+                    .getString());
         }
 
         @Override
@@ -230,34 +271,47 @@ public class MinimapInfoSortScreen extends AbstractThreePanelScreen<MinimapInfoS
         }
     }
 
-
     private void saveConfig() {
         List<String> list = new LinkedList<>();
         infoSortList.forEach(ResourceLocation -> list.add(ResourceLocation.toString()));
         FTBChunksClientConfig.MINIMAP_INFO_ORDER.set(list);
         FTBChunksClientConfig.saveNeeded();
-        FTBChunksClient.INSTANCE.getMinimapRenderer().setupComponents();
+        FTBChunksClient.INSTANCE.getMinimapRenderer()
+            .setupComponents();
     }
 
     private boolean isComponentDisabled(MinimapInfoComponent component) {
-        return !FTBChunksAPI.clientApi().isMinimapComponentEnabled(component);
+        return !FTBChunksAPI.clientApi()
+            .isMinimapComponentEnabled(component);
     }
 
     private void setComponentEnabled(MinimapInfoComponent component, boolean enabled) {
-        FTBChunksAPI.clientApi().setMinimapComponentEnabled(component, enabled);
+        FTBChunksAPI.clientApi()
+            .setMinimapComponentEnabled(component, enabled);
     }
 
     private boolean isTranslatedOptionEnabled(MinimapInfoComponent component, TranslatedOption option) {
         Map<String, String> stringStringMap = FTBChunksClientConfig.MINIMAP_SETTINGS.get();
-        if (!stringStringMap.containsKey(component.id().toString())) {
-            stringStringMap.put(component.id().toString(), option.optionName());
+        if (!stringStringMap.containsKey(
+            component.id()
+                .toString())) {
+            stringStringMap.put(
+                component.id()
+                    .toString(),
+                option.optionName());
         }
-        return stringStringMap.get(component.id().toString()).equals(option.optionName());
+        return stringStringMap.get(
+            component.id()
+                .toString())
+            .equals(option.optionName());
     }
 
     private void setTranslatedOptionEnabled(MinimapInfoComponent component, TranslatedOption option) {
         Map<String, String> stringStringMap = FTBChunksClientConfig.MINIMAP_SETTINGS.get();
-        stringStringMap.put(component.id().toString(), option.optionName());
+        stringStringMap.put(
+            component.id()
+                .toString(),
+            option.optionName());
         FTBChunksClientConfig.MINIMAP_SETTINGS.set(stringStringMap);
         FTBChunksClientConfig.saveNeeded();
     }

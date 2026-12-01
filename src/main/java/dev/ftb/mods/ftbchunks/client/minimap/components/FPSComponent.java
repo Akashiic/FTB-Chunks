@@ -1,14 +1,14 @@
 package dev.ftb.mods.ftbchunks.client.minimap.components;
 
-import dev.ftb.mods.ftbchunks.client.FTBChunksClient;
+import net.minecraft.util.ResourceLocation;
+
 import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
 import dev.ftb.mods.ftbchunks.api.client.minimap.MinimapComponentContext;
 import dev.ftb.mods.ftbchunks.api.client.minimap.MinimapInfoComponent;
-import net.minecraft.client.Minecraft;
+import dev.ftb.mods.ftbchunks.client.FTBChunksClient;
 import dev.ftb.mods.ftblibrary.modern.client.gui.Font;
 import dev.ftb.mods.ftblibrary.modern.client.gui.GuiGraphics;
 import dev.ftb.mods.ftblibrary.modern.network.chat.Component;
-import net.minecraft.util.ResourceLocation;
 
 public class FPSComponent implements MinimapInfoComponent {
 

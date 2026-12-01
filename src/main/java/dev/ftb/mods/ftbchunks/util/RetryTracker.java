@@ -5,6 +5,7 @@ package dev.ftb.mods.ftbchunks.util;
  * and the delay until a new attempt is made.
  */
 public class RetryTracker {
+
     private static final long BASE_RETRY_DELAY_MS = 5_000L;
     private static final long MAX_RETRY_DELAY_MS = 5 * 60_000L;
 
@@ -33,10 +34,7 @@ public class RetryTracker {
     }
 
     public long getDelay() {
-        return Math.min(
-                baseRetryMs * (1L << Math.min(consecutiveFailures, 6)),
-                maxRetryMs
-        );
+        return Math.min(baseRetryMs * (1L << Math.min(consecutiveFailures, 6)), maxRetryMs);
     }
 
     public boolean readyToTry() {

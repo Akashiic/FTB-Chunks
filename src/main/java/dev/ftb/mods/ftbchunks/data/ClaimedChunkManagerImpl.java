@@ -1,259 +1,305 @@
 package dev.ftb.mods.ftbchunks.data;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
+
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.DimensionManager;
+
+import org.jspecify.annotations.Nullable;
+
 import dev.ftb.mods.ftbchunks.FTBChunks;
 import dev.ftb.mods.ftbchunks.FTBChunksAPIImpl;
-import dev.ftb.mods.ftbchunks.api.*;
+import dev.ftb.mods.ftbchunks.api.ClaimedChunk;
+import dev.ftb.mods.ftbchunks.api.ClaimedChunkManager;
+import dev.ftb.mods.ftbchunks.api.FTBChunksProperties;
+import dev.ftb.mods.ftbchunks.api.Protection;
+import dev.ftb.mods.ftbchunks.api.ProtectionPolicy;
 import dev.ftb.mods.ftbchunks.config.FTBChunksWorldConfig;
 import dev.ftb.mods.ftbchunks.util.PlayerNotifier;
 import dev.ftb.mods.ftblibrary.math.ChunkDimPos;
+import dev.ftb.mods.ftblibrary.modern.ChatFormatting;
+import dev.ftb.mods.ftblibrary.modern.core.BlockPos;
+import dev.ftb.mods.ftblibrary.modern.network.chat.Component;
+import dev.ftb.mods.ftblibrary.modern.resources.ResourceKey;
+import dev.ftb.mods.ftblibrary.modern.world.InteractionHand;
+import dev.ftb.mods.ftblibrary.modern.world.level.ChunkPos;
+import dev.ftb.mods.ftblibrary.modern.world.level.Level;
 import dev.ftb.mods.ftblibrary.platform.Platform;
 import dev.ftb.mods.ftbteams.api.Team;
 import dev.ftb.mods.ftbteams.api.TeamManager;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMaps;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
-import dev.ftb.mods.ftblibrary.modern.ChatFormatting;
-import dev.ftb.mods.ftblibrary.modern.core.BlockPos;
-import dev.ftb.mods.ftblibrary.modern.network.chat.Component;
-import dev.ftb.mods.ftblibrary.modern.resources.ResourceKey;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.WorldServer;
-import net.minecraft.entity.player.EntityPlayerMP;
-import dev.ftb.mods.ftblibrary.modern.world.InteractionHand;
-import net.minecraft.entity.Entity;
-import dev.ftb.mods.ftblibrary.modern.world.level.ChunkPos;
-import dev.ftb.mods.ftblibrary.modern.world.level.Level;
-import net.minecraftforge.common.DimensionManager;
-import org.jspecify.annotations.Nullable;
-
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.*;
-import java.util.function.Predicate;
-import java.util.stream.Collectors;
 
 public class ClaimedChunkManagerImpl implements ClaimedChunkManager {
-	public static final String DATA_DIR = "ftbchunks";
-	private static final Long2ObjectMap<UUID> EMPTY_CHUNKS = Long2ObjectMaps.emptyMap();
 
-	@Nullable
-	private static ClaimedChunkManagerImpl instance;
+    public static final String DATA_DIR = "ftbchunks";
+    private static final Long2ObjectMap<UUID> EMPTY_CHUNKS = Long2ObjectMaps.emptyMap();
 
-	private final TeamManager teamManager;
-	private final Map<UUID, ChunkTeamDataImpl> teamData;
-	private final Map<ChunkDimPos, ClaimedChunkImpl> claimedChunks;
-	private final Path dataDirectory;
-	@Nullable
-	private Map<ResourceKey<Level>, Long2ObjectMap<UUID>> forceLoadedChunkCache;
+    @Nullable
+    private static ClaimedChunkManagerImpl instance;
 
-	public ClaimedChunkManagerImpl(TeamManager teamManager) {
-		this.teamManager = teamManager;
+    private final TeamManager teamManager;
+    private final Map<UUID, ChunkTeamDataImpl> teamData;
+    private final Map<ChunkDimPos, ClaimedChunkImpl> claimedChunks;
+    private final Path dataDirectory;
+    @Nullable
+    private Map<ResourceKey<Level>, Long2ObjectMap<UUID>> forceLoadedChunkCache;
 
-		teamData = new HashMap<>();
-		claimedChunks = new HashMap<>();
+    public ClaimedChunkManagerImpl(TeamManager teamManager) {
+        this.teamManager = teamManager;
 
-		// 1.7.10 has no LevelResource: the world folder is the overworld's save root
-		dataDirectory = DimensionManager.getCurrentSaveRootDirectory().toPath().resolve(DATA_DIR);
-		Path localDirectory = Platform.get().paths().gamePath().resolve("local/ftbchunks");
+        teamData = new HashMap<>();
+        claimedChunks = new HashMap<>();
 
-		try {
-			Files.createDirectories(dataDirectory);
-			Files.createDirectories(localDirectory);
-		} catch (Exception ex) {
-			FTBChunks.LOGGER.error("failed to create {} or {}: {}", dataDirectory, localDirectory, ex.getMessage());
-		}
-	}
+        // 1.7.10 has no LevelResource: the world folder is the overworld's save root
+        dataDirectory = DimensionManager.getCurrentSaveRootDirectory()
+            .toPath()
+            .resolve(DATA_DIR);
+        Path localDirectory = Platform.get()
+            .paths()
+            .gamePath()
+            .resolve("local/ftbchunks");
 
-	public static boolean exists() {
-		return instance != null;
-	}
+        try {
+            Files.createDirectories(dataDirectory);
+            Files.createDirectories(localDirectory);
+        } catch (Exception ex) {
+            FTBChunks.LOGGER.error("failed to create {} or {}: {}", dataDirectory, localDirectory, ex.getMessage());
+        }
+    }
 
-	public static ClaimedChunkManagerImpl getInstance() {
-		return Objects.requireNonNull(instance);
-	}
+    public static boolean exists() {
+        return instance != null;
+    }
 
-	public static void init(TeamManager teamManager) {
-		instance = new ClaimedChunkManagerImpl(teamManager);
-	}
+    public static ClaimedChunkManagerImpl getInstance() {
+        return Objects.requireNonNull(instance);
+    }
 
-	public static void shutdown() {
-		instance = null;
-	}
+    public static void init(TeamManager teamManager) {
+        instance = new ClaimedChunkManagerImpl(teamManager);
+    }
 
-	public TeamManager getTeamManager() {
-		return teamManager;
-	}
+    public static void shutdown() {
+        instance = null;
+    }
 
-	public void initForceLoadedChunks(WorldServer level) {
-		var map = getForceLoadedChunks(Level.dimension(level));
-		if (map.isEmpty()) {
-			return;
-		}
+    public TeamManager getTeamManager() {
+        return teamManager;
+    }
 
-		map.forEach((pos, id) -> {
-			ChunkPos chunkPos = ChunkPos.unpack(pos);
-			FTBChunksAPIImpl.INSTANCE.getForceLoadHandler()
-					.updateForceLoadingForChunk(level, id, chunkPos.x(), chunkPos.z(), true);
-		});
+    public void initForceLoadedChunks(WorldServer level) {
+        var map = getForceLoadedChunks(Level.dimension(level));
+        if (map.isEmpty()) {
+            return;
+        }
 
-		FTBChunks.LOGGER.info("Force-loaded {} chunks in {}", map.size(), Level.dimension(level).identifier());
-	}
+        map.forEach((pos, id) -> {
+            ChunkPos chunkPos = ChunkPos.unpack(pos);
+            FTBChunksAPIImpl.INSTANCE.getForceLoadHandler()
+                .updateForceLoadingForChunk(level, id, chunkPos.x(), chunkPos.z(), true);
+        });
 
-	public MinecraftServer getMinecraftServer() {
-		return teamManager.getServer();
-	}
+        FTBChunks.LOGGER.info(
+            "Force-loaded {} chunks in {}",
+            map.size(),
+            Level.dimension(level)
+                .identifier());
+    }
 
-	@Override
-	public ChunkTeamDataImpl getOrCreateData(Team team) {
-		ChunkTeamDataImpl data = teamData.get(team.getId());
-		if (data == null) {
-			data = ChunkTeamDataImpl.loadFromFile(this, dataDirectory, team);
-			teamData.put(team.getId(), data);
-		}
+    public MinecraftServer getMinecraftServer() {
+        return teamManager.getServer();
+    }
 
-		return data;
-	}
+    @Override
+    public ChunkTeamDataImpl getOrCreateData(Team team) {
+        ChunkTeamDataImpl data = teamData.get(team.getId());
+        if (data == null) {
+            data = ChunkTeamDataImpl.loadFromFile(this, dataDirectory, team);
+            teamData.put(team.getId(), data);
+        }
 
-	@Override
-	@Nullable
-	public ChunkTeamDataImpl getPersonalData(UUID id) {
-		return getTeamManager().getPlayerTeamForPlayerID(id)
-				.map(this::getOrCreateData)
-				.orElse(null);
-	}
+        return data;
+    }
 
-	@Override
-	@Nullable
-	public ChunkTeamDataImpl getOrCreateData(EntityPlayerMP player) {
-		return getTeamManager().getTeamForPlayer(player)
-				.map(this::getOrCreateData)
-				.orElse(null);
-	}
+    @Override
+    @Nullable
+    public ChunkTeamDataImpl getPersonalData(UUID id) {
+        return getTeamManager().getPlayerTeamForPlayerID(id)
+            .map(this::getOrCreateData)
+            .orElse(null);
+    }
 
-	public void deleteTeam(Team toDelete) {
-		ChunkTeamDataImpl data = teamData.get(toDelete.getId());
+    @Override
+    @Nullable
+    public ChunkTeamDataImpl getOrCreateData(EntityPlayerMP player) {
+        return getTeamManager().getTeamForPlayer(player)
+            .map(this::getOrCreateData)
+            .orElse(null);
+    }
 
-		if (data != null && toDelete.getMembers().isEmpty()) {
-			FTBChunks.LOGGER.debug("dropping references to empty team {}", toDelete.getId());
-			teamData.remove(toDelete.getId());
-			try {
-				Files.deleteIfExists(data.getFile());
-			} catch (IOException e) {
-				FTBChunks.LOGGER.error("can't delete file {}: {}", data.getFile(), e.getMessage());
-			}
-		}
-	}
+    public void deleteTeam(Team toDelete) {
+        ChunkTeamDataImpl data = teamData.get(toDelete.getId());
 
-	@Nullable
-	@Override
-	public ClaimedChunkImpl getChunk(ChunkDimPos pos) {
-		return claimedChunks.get(pos);
-	}
+        if (data != null && toDelete.getMembers()
+            .isEmpty()) {
+            FTBChunks.LOGGER.debug("dropping references to empty team {}", toDelete.getId());
+            teamData.remove(toDelete.getId());
+            try {
+                Files.deleteIfExists(data.getFile());
+            } catch (IOException e) {
+                FTBChunks.LOGGER.error("can't delete file {}: {}", data.getFile(), e.getMessage());
+            }
+        }
+    }
 
-	@Override
-	public Collection<ClaimedChunkImpl> getAllClaimedChunks() {
-		return Collections.unmodifiableCollection(claimedChunks.values());
-	}
+    @Nullable
+    @Override
+    public ClaimedChunkImpl getChunk(ChunkDimPos pos) {
+        return claimedChunks.get(pos);
+    }
 
-	@Override
-	public Map<UUID, Collection<ClaimedChunk>> getClaimedChunksByTeam(Predicate<ClaimedChunk> predicate) {
-		return Collections.unmodifiableMap(getAllClaimedChunks().stream()
-				.filter(predicate)
-				.collect(Collectors.groupingBy(cc -> cc.getTeamData().getTeam().getId()))
-		);
-	}
+    @Override
+    public Collection<ClaimedChunkImpl> getAllClaimedChunks() {
+        return Collections.unmodifiableCollection(claimedChunks.values());
+    }
 
-	@Override
-	public boolean getBypassProtection(UUID player) {
-		return teamManager.getPlayerTeamForPlayerID(player)
-				.map(team -> team.getProperty(FTBChunksProperties.BYPASS_PROTECTION))
-				.orElse(false);
-	}
+    @Override
+    public Map<UUID, Collection<ClaimedChunk>> getClaimedChunksByTeam(Predicate<ClaimedChunk> predicate) {
+        return Collections.unmodifiableMap(
+            getAllClaimedChunks().stream()
+                .filter(predicate)
+                .collect(
+                    Collectors.groupingBy(
+                        cc -> cc.getTeamData()
+                            .getTeam()
+                            .getId())));
+    }
 
-	@Override
-	public void setBypassProtection(UUID player, boolean bypass) {
-		teamManager.getPlayerTeamForPlayerID(player).ifPresent(team ->
-				team.setProperty(FTBChunksProperties.BYPASS_PROTECTION, bypass));
-	}
+    @Override
+    public boolean getBypassProtection(UUID player) {
+        return teamManager.getPlayerTeamForPlayerID(player)
+            .map(team -> team.getProperty(FTBChunksProperties.BYPASS_PROTECTION))
+            .orElse(false);
+    }
 
-	@Override
-	public boolean shouldPreventInteraction(@Nullable Entity actor, InteractionHand hand, BlockPos pos, Protection protection, @Nullable Entity targetEntity) {
-		if (!(actor instanceof EntityPlayerMP player)
-				|| FTBChunksWorldConfig.DISABLE_PROTECTION.get()
-				|| getBypassProtection(player.getUniqueID()))
-		{
-			return false;
-		}
+    @Override
+    public void setBypassProtection(UUID player, boolean bypass) {
+        teamManager.getPlayerTeamForPlayerID(player)
+            .ifPresent(team -> team.setProperty(FTBChunksProperties.BYPASS_PROTECTION, bypass));
+    }
 
-		boolean isFake = Platform.get().misc().isFakePlayer(player);
-		if (isFake && FTBChunksWorldConfig.ALLOW_FAKE_PLAYERS.get().isOverride()) {
-			return FTBChunksWorldConfig.ALLOW_FAKE_PLAYERS.get().shouldPreventInteraction();
-		}
+    @Override
+    public boolean shouldPreventInteraction(@Nullable Entity actor, InteractionHand hand, BlockPos pos,
+        Protection protection, @Nullable Entity targetEntity) {
+        if (!(actor instanceof EntityPlayerMP player) || FTBChunksWorldConfig.DISABLE_PROTECTION.get()
+            || getBypassProtection(player.getUniqueID())) {
+            return false;
+        }
 
-		ClaimedChunkImpl chunk = getChunk(new ChunkDimPos(player.worldObj, pos));
-		if (chunk == null && !FTBChunksWorldConfig.noWilderness(player)) {
-			return false;
-		}
+        boolean isFake = Platform.get()
+            .misc()
+            .isFakePlayer(player);
+        if (isFake && FTBChunksWorldConfig.ALLOW_FAKE_PLAYERS.get()
+            .isOverride()) {
+            return FTBChunksWorldConfig.ALLOW_FAKE_PLAYERS.get()
+                .shouldPreventInteraction();
+        }
 
-		ProtectionPolicy policy = protection.getProtectionPolicy(player, pos, hand, chunk, targetEntity);
-		// upstream's fallback is "isFake || !player.isSpectator()": 1.7.10 has no spectators, so it is always true
-		boolean prevented = !policy.isOverride() || policy.shouldPreventInteraction();
+        ClaimedChunkImpl chunk = getChunk(new ChunkDimPos(player.worldObj, pos));
+        if (chunk == null && !FTBChunksWorldConfig.noWilderness(player)) {
+            return false;
+        }
 
-		if (prevented) {
-			String key = chunk == null ? "ftbchunks.need_to_claim_chunk" : "ftbchunks.action_prevented";
-			PlayerNotifier.notifyWithCooldown(player, Component.translatable(key).withStyle(ChatFormatting.GOLD), 2000);
-			if (isFake && chunk != null) {
-				chunk.getTeamData().logPreventedAccess(player, System.currentTimeMillis());
-			}
-		}
+        ProtectionPolicy policy = protection.getProtectionPolicy(player, pos, hand, chunk, targetEntity);
+        // upstream's fallback is "isFake || !player.isSpectator()": 1.7.10 has no spectators, so it is always true
+        boolean prevented = !policy.isOverride() || policy.shouldPreventInteraction();
 
-		return prevented;
-	}
+        if (prevented) {
+            String key = chunk == null ? "ftbchunks.need_to_claim_chunk" : "ftbchunks.action_prevented";
+            PlayerNotifier.notifyWithCooldown(
+                player,
+                Component.translatable(key)
+                    .withStyle(ChatFormatting.GOLD),
+                2000);
+            if (isFake && chunk != null) {
+                chunk.getTeamData()
+                    .logPreventedAccess(player, System.currentTimeMillis());
+            }
+        }
 
-	public void clearForceLoadedCache() {
-		forceLoadedChunkCache = null;
-	}
+        return prevented;
+    }
 
-	@Override
-	public Map<ResourceKey<Level>,Long2ObjectMap<UUID>> getForceLoadedChunks() {
-		if (forceLoadedChunkCache == null) {
-			forceLoadedChunkCache = new HashMap<>();
+    public void clearForceLoadedCache() {
+        forceLoadedChunkCache = null;
+    }
 
-			for (ClaimedChunkImpl chunk : getAllClaimedChunks()) {
-				if (chunk.isActuallyForceLoaded()) {
-					Long2ObjectMap<UUID> pos2idMap = forceLoadedChunkCache.computeIfAbsent(chunk.getPos().dimension(), ignored -> new Long2ObjectOpenHashMap<>());
-					pos2idMap.put(ChunkPos.pack(chunk.getPos().x(), chunk.getPos().z()), chunk.getTeamData().getTeamId());
-				}
-			}
+    @Override
+    public Map<ResourceKey<Level>, Long2ObjectMap<UUID>> getForceLoadedChunks() {
+        if (forceLoadedChunkCache == null) {
+            forceLoadedChunkCache = new HashMap<>();
 
-			forceLoadedChunkCache = forceLoadedChunkCache.isEmpty() ? Collections.emptyMap() : forceLoadedChunkCache;
-		}
+            for (ClaimedChunkImpl chunk : getAllClaimedChunks()) {
+                if (chunk.isActuallyForceLoaded()) {
+                    Long2ObjectMap<UUID> pos2idMap = forceLoadedChunkCache.computeIfAbsent(
+                        chunk.getPos()
+                            .dimension(),
+                        ignored -> new Long2ObjectOpenHashMap<>());
+                    pos2idMap.put(
+                        ChunkPos.pack(
+                            chunk.getPos()
+                                .x(),
+                            chunk.getPos()
+                                .z()),
+                        chunk.getTeamData()
+                            .getTeamId());
+                }
+            }
 
-		return Collections.unmodifiableMap(forceLoadedChunkCache);
-	}
+            forceLoadedChunkCache = forceLoadedChunkCache.isEmpty() ? Collections.emptyMap() : forceLoadedChunkCache;
+        }
 
-	@Override
-	public Long2ObjectMap<UUID> getForceLoadedChunks(ResourceKey<Level> dimension) {
-		return getForceLoadedChunks().getOrDefault(dimension, EMPTY_CHUNKS);
-	}
+        return Collections.unmodifiableMap(forceLoadedChunkCache);
+    }
 
-	@Override
-	public boolean isChunkForceLoaded(ChunkDimPos chunkDimPos) {
-		return getForceLoadedChunks(chunkDimPos.dimension()).containsKey(chunkDimPos.chunkPos().pack());
-	}
+    @Override
+    public Long2ObjectMap<UUID> getForceLoadedChunks(ResourceKey<Level> dimension) {
+        return getForceLoadedChunks().getOrDefault(dimension, EMPTY_CHUNKS);
+    }
 
-	public void registerClaim(ChunkDimPos pos, ClaimedChunk chunk) {
-		if (chunk instanceof ClaimedChunkImpl impl) {
-			claimedChunks.put(pos, impl);
-		}
-	}
+    @Override
+    public boolean isChunkForceLoaded(ChunkDimPos chunkDimPos) {
+        return getForceLoadedChunks(chunkDimPos.dimension()).containsKey(
+            chunkDimPos.chunkPos()
+                .pack());
+    }
 
-	public void unregisterClaim(ChunkDimPos pos) {
-		claimedChunks.remove(pos);
-	}
+    public void registerClaim(ChunkDimPos pos, ClaimedChunk chunk) {
+        if (chunk instanceof ClaimedChunkImpl impl) {
+            claimedChunks.put(pos, impl);
+        }
+    }
 
-	public Collection<ChunkTeamDataImpl> allTeamData() {
-		return teamData.values();
-	}
+    public void unregisterClaim(ChunkDimPos pos) {
+        claimedChunks.remove(pos);
+    }
+
+    public Collection<ChunkTeamDataImpl> allTeamData() {
+        return teamData.values();
+    }
 }

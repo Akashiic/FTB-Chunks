@@ -43,7 +43,8 @@ public class WaypointBeaconRenderer {
         float y2 = y1 + 70F;
         int yMin = 0; // 1.7.10 worlds start at y = 0
 
-        mc.getTextureManager().bindTexture(WAYPOINT_BEAM);
+        mc.getTextureManager()
+            .bindTexture(WAYPOINT_BEAM);
 
         GL11.glPushMatrix();
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
@@ -71,14 +72,18 @@ public class WaypointBeaconRenderer {
         GL11.glColor4f(1F, 1F, 1F, 1F);
     }
 
-    private static void drawWaypointBeacon(Tessellator t, Vec3 cameraPos, float y1, float y2, int yMin, WaypointIcon waypoint) {
+    private static void drawWaypointBeacon(Tessellator t, Vec3 cameraPos, float y1, float y2, int yMin,
+        WaypointIcon waypoint) {
         Vec3 pos = waypoint.getPos(1f);
         int alpha = waypoint.getAlpha();
         double angle = Math.atan2(cameraPos.z - pos.z, cameraPos.x - pos.x);
 
-        int r = waypoint.getColor().redi();
-        int g = waypoint.getColor().greeni();
-        int b = waypoint.getColor().bluei();
+        int r = waypoint.getColor()
+            .redi();
+        int g = waypoint.getColor()
+            .greeni();
+        int b = waypoint.getColor()
+            .bluei();
 
         // the quad faces the camera: a horizontal segment across the beam, turned by the camera angle
         // (upstream: a rotation of -angle - 135 degrees about Y of the points (-s, s) and (s, -s))
@@ -108,34 +113,39 @@ public class WaypointBeaconRenderer {
     }
 
     private static List<WaypointIcon> findVisibleBeacons(EntityPlayer player, DeltaTracker tickDelta) {
-        return MapManager.getInstance().map(manager -> {
-            List<WaypointIcon> visibleWaypoints = new ArrayList<>();
+        return MapManager.getInstance()
+            .map(manager -> {
+                List<WaypointIcon> visibleWaypoints = new ArrayList<>();
 
-            double fadeOutDistance = FTBChunksClientConfig.WAYPOINT_BEACON_FADE_DISTANCE.get();
-            double fadeOutDistanceP = fadeOutDistance * 2D / 3D;
+                double fadeOutDistance = FTBChunksClientConfig.WAYPOINT_BEACON_FADE_DISTANCE.get();
+                double fadeOutDistanceP = fadeOutDistance * 2D / 3D;
 
-            MapDimension dim = manager.getDimension(Level.dimension(player.worldObj));
-            for (Waypoint waypoint : dim.getWaypointManager()) {
-                if (!waypoint.isHidden()) {
-                    double distance = Math.sqrt(waypoint.getDistanceSq(player));
+                MapDimension dim = manager.getDimension(Level.dimension(player.worldObj));
+                for (Waypoint waypoint : dim.getWaypointManager()) {
+                    if (!waypoint.isHidden()) {
+                        double distance = Math.sqrt(waypoint.getDistanceSq(player));
 
-                    if (distance > fadeOutDistanceP && distance <= FTBChunksClientConfig.WAYPOINT_MAX_DISTANCE.get()) {
-                        int alpha = distance < fadeOutDistance ?
-                                (int) (150 * ((distance - fadeOutDistanceP) / (fadeOutDistance - fadeOutDistanceP))) :
-                                150;
-                        if (alpha > 0) {
-                            waypoint.getMapIcon().ifPresent(icon -> {
-                                icon.setAlpha(alpha);
-                                visibleWaypoints.add(icon);
-                            });
+                        if (distance > fadeOutDistanceP
+                            && distance <= FTBChunksClientConfig.WAYPOINT_MAX_DISTANCE.get()) {
+                            int alpha = distance < fadeOutDistance
+                                ? (int) (150 * ((distance - fadeOutDistanceP) / (fadeOutDistance - fadeOutDistanceP)))
+                                : 150;
+                            if (alpha > 0) {
+                                waypoint.getMapIcon()
+                                    .ifPresent(icon -> {
+                                        icon.setAlpha(alpha);
+                                        visibleWaypoints.add(icon);
+                                    });
+                            }
                         }
                     }
                 }
-            }
 
-            visibleWaypoints.sort(new MapIconComparator(Vec3.position(player), tickDelta.getGameTimeDeltaPartialTick(false)));
+                visibleWaypoints
+                    .sort(new MapIconComparator(Vec3.position(player), tickDelta.getGameTimeDeltaPartialTick(false)));
 
-            return visibleWaypoints;
-        }).orElse(new ArrayList<>());
+                return visibleWaypoints;
+            })
+            .orElse(new ArrayList<>());
     }
 }

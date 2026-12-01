@@ -1,7 +1,12 @@
 package dev.ftb.mods.ftbchunks.client.gui;
 
-import dev.ftb.mods.ftblibrary.client.util.ClientPermissions;
-import dev.ftb.mods.ftblibrary.modern.client.InputConstants;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Items;
+
 import dev.ftb.mods.ftbchunks.client.map.MapManager;
 import dev.ftb.mods.ftbchunks.client.map.WaypointImpl;
 import dev.ftb.mods.ftbchunks.net.TeleportFromMapPacket;
@@ -11,16 +16,21 @@ import dev.ftb.mods.ftblibrary.client.gui.input.Key;
 import dev.ftb.mods.ftblibrary.client.gui.input.MouseButton;
 import dev.ftb.mods.ftblibrary.client.gui.screens.AbstractGroupedButtonListScreen;
 import dev.ftb.mods.ftblibrary.client.gui.theme.Theme;
-import dev.ftb.mods.ftblibrary.client.gui.widget.*;
+import dev.ftb.mods.ftblibrary.client.gui.widget.ColorSelectorPanel;
+import dev.ftb.mods.ftblibrary.client.gui.widget.ContextMenuItem;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Panel;
+import dev.ftb.mods.ftblibrary.client.gui.widget.SimpleButton;
+import dev.ftb.mods.ftblibrary.client.gui.widget.TextField;
+import dev.ftb.mods.ftblibrary.client.gui.widget.ToggleableButton;
 import dev.ftb.mods.ftblibrary.client.icon.IconHelper;
+import dev.ftb.mods.ftblibrary.client.util.ClientPermissions;
 import dev.ftb.mods.ftblibrary.client.util.ClientTextComponentUtils;
 import dev.ftb.mods.ftblibrary.client.util.ClientUtils;
 import dev.ftb.mods.ftblibrary.icon.Color4I;
 import dev.ftb.mods.ftblibrary.icon.Icon;
 import dev.ftb.mods.ftblibrary.icon.Icons;
 import dev.ftb.mods.ftblibrary.icon.ItemIcon;
-import dev.ftb.mods.ftblibrary.platform.network.Play2ServerNetworking;
-import dev.ftb.mods.ftblibrary.util.TextComponentUtils;
+import dev.ftb.mods.ftblibrary.modern.client.InputConstants;
 import dev.ftb.mods.ftblibrary.modern.client.gui.GuiGraphics;
 import dev.ftb.mods.ftblibrary.modern.core.GlobalPos;
 import dev.ftb.mods.ftblibrary.modern.network.chat.Component;
@@ -29,15 +39,12 @@ import dev.ftb.mods.ftblibrary.modern.network.chat.Style;
 import dev.ftb.mods.ftblibrary.modern.resources.ResourceKey;
 import dev.ftb.mods.ftblibrary.modern.server.permissions.Permissions;
 import dev.ftb.mods.ftblibrary.modern.util.Mth;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.Items;
 import dev.ftb.mods.ftblibrary.modern.world.level.Level;
-
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
+import dev.ftb.mods.ftblibrary.platform.network.Play2ServerNetworking;
+import dev.ftb.mods.ftblibrary.util.TextComponentUtils;
 
 public class WaypointEditorScreen extends AbstractGroupedButtonListScreen<ResourceKey<Level>, WaypointImpl> {
+
     private int widestWaypoint = 0;
 
     public WaypointEditorScreen() {
@@ -49,24 +56,37 @@ public class WaypointEditorScreen extends AbstractGroupedButtonListScreen<Resour
         List<GroupData<ResourceKey<Level>, WaypointImpl>> res = new ArrayList<>();
 
         EntityPlayer player = ClientUtils.getClientPlayer();
-        MapManager manager = MapManager.getInstance().orElseThrow();
-        manager.getDimensions().values().stream()
-                .filter(dim -> !dim.getWaypointManager().isEmpty())
-                .sorted()
-                .forEach(dim -> {
-                    var waypoints = dim.getWaypointManager().stream()
-                            .sorted(Comparator.comparingDouble(wp -> wp.getDistanceSq(player)))
-                            .toList();
-                    Component title = TextComponentUtils.translatedDimension(dim.dimension).copy()
-                            .withStyle(style -> style.withHoverEvent(new HoverEvent.ShowText(Component.literal(dim.dimension.identifier().toString()))));
-                    res.add(new GroupData<>(dim.dimension, false, title, waypoints));
-                });
+        MapManager manager = MapManager.getInstance()
+            .orElseThrow();
+        manager.getDimensions()
+            .values()
+            .stream()
+            .filter(
+                dim -> !dim.getWaypointManager()
+                    .isEmpty())
+            .sorted()
+            .forEach(dim -> {
+                var waypoints = dim.getWaypointManager()
+                    .stream()
+                    .sorted(Comparator.comparingDouble(wp -> wp.getDistanceSq(player)))
+                    .toList();
+                Component title = TextComponentUtils.translatedDimension(dim.dimension)
+                    .copy()
+                    .withStyle(
+                        style -> style.withHoverEvent(
+                            new HoverEvent.ShowText(
+                                Component.literal(
+                                    dim.dimension.identifier()
+                                        .toString()))));
+                res.add(new GroupData<>(dim.dimension, false, title, waypoints));
+            });
 
         return res;
     }
 
     @Override
-    protected AbstractGroupedButtonListScreen<ResourceKey<Level>, WaypointImpl>.RowPanel createRowPanel(Panel panel, WaypointImpl value) {
+    protected AbstractGroupedButtonListScreen<ResourceKey<Level>, WaypointImpl>.RowPanel createRowPanel(Panel panel,
+        WaypointImpl value) {
         return new RowPanel(panel, value);
     }
 
@@ -89,11 +109,12 @@ public class WaypointEditorScreen extends AbstractGroupedButtonListScreen<Resour
     public void alignWidgets() {
         super.alignWidgets();
 
-        mainPanel.getWidgets().forEach(widget -> {
-            if (widget instanceof RowPanel row) {
-                row.alignWidgets();
-            }
-        });
+        mainPanel.getWidgets()
+            .forEach(widget -> {
+                if (widget instanceof RowPanel row) {
+                    row.alignWidgets();
+                }
+            });
     }
 
     public static void refreshIfOpen() {
@@ -106,16 +127,18 @@ public class WaypointEditorScreen extends AbstractGroupedButtonListScreen<Resour
         });
     }
 
-
     private void computeWaypointTextWidth() {
         widestWaypoint = 0;
 
         getGroupData().stream()
-                .flatMap(grp -> grp.values().stream())
-                .forEach(wp -> widestWaypoint = Math.max(widestWaypoint, getTheme().getStringWidth(wp.getName())));
+            .flatMap(
+                grp -> grp.values()
+                    .stream())
+            .forEach(wp -> widestWaypoint = Math.max(widestWaypoint, getTheme().getStringWidth(wp.getName())));
     }
 
     private class RowPanel extends AbstractGroupedButtonListScreen<ResourceKey<Level>, WaypointImpl>.RowPanel {
+
         private static final Component DELETE = Component.translatable("ftbchunks.gui.delete");
         private static final Component QUICK_DELETE = Component.translatable("ftbchunks.gui.quick_delete");
 
@@ -128,11 +151,17 @@ public class WaypointEditorScreen extends AbstractGroupedButtonListScreen<Resour
             super(parent, waypoint);
 
             hideButton = new ToggleableButton(this, !value.isHidden(), (_, newState) -> value.setHidden(!newState));
-            nameField = new TextField(this).setTrim().setColor(Color4I.rgb(value.getColor())).addFlags(Theme.SHADOW);
-            String distStr = Level.dimension(ClientUtils.getClientLevel()).equals(value.getDimension()) ?
-                    String.format("%.1fm", Math.sqrt(value.getDistanceSq(ClientUtils.getClientPlayer()))) : "";
-            distField = new TextField(this).setText(distStr).setColor(Color4I.WHITE);
+            nameField = new TextField(this).setTrim()
+                .setColor(Color4I.rgb(value.getColor()))
+                .addFlags(Theme.SHADOW);
+            String distStr = Level.dimension(ClientUtils.getClientLevel())
+                .equals(value.getDimension())
+                    ? String.format("%.1fm", Math.sqrt(value.getDistanceSq(ClientUtils.getClientPlayer())))
+                    : "";
+            distField = new TextField(this).setText(distStr)
+                .setColor(Color4I.WHITE);
             deleteButton = new SimpleButton(this, DELETE, Icons.BIN, (_, _) -> deleteWaypoint(!isShiftKeyDown())) {
+
                 @Override
                 public Component getTitle() {
                     return isShiftKeyDown() ? QUICK_DELETE : DELETE;
@@ -160,7 +189,10 @@ public class WaypointEditorScreen extends AbstractGroupedButtonListScreen<Resour
             distField.setPos(hideButton.getPosX() - 5 - distField.width, yPos);
 
             nameField.setPos(5, yPos);
-            nameField.setText(ClientTextComponentUtils.ellipsize(getTheme().getFont(), value.getDisplayName(), distField.getPosX() - 5).getString());
+            nameField.setText(
+                ClientTextComponentUtils
+                    .ellipsize(getTheme().getFont(), value.getDisplayName(), distField.getPosX() - 5)
+                    .getString());
             nameField.setHeight(getTheme().getFontHeight() + 2);
         }
 
@@ -174,6 +206,7 @@ public class WaypointEditorScreen extends AbstractGroupedButtonListScreen<Resour
                 IconHelper.renderIcon(Color4I.WHITE.withAlpha(33), graphics, x, y, w, h);
             }
         }
+
         @Override
         public boolean mouseDoubleClicked(MouseButton button) {
             if (isMouseOver()) {
@@ -186,7 +219,11 @@ public class WaypointEditorScreen extends AbstractGroupedButtonListScreen<Resour
         private void openWaypointEditPanel() {
             EditableString configName = new EditableString();
             configName.setValue(value.getName());
-            new WaypointAddScreen(configName, GlobalPos.of(value.getDimension(), value.getPos()), Color4I.rgb(value.getColor()), true).openGui();
+            new WaypointAddScreen(
+                configName,
+                GlobalPos.of(value.getDimension(), value.getPos()),
+                Color4I.rgb(value.getColor()),
+                true).openGui();
         }
 
         @Override
@@ -196,42 +233,68 @@ public class WaypointEditorScreen extends AbstractGroupedButtonListScreen<Resour
                 list.add(makeTitleMenuItem());
                 list.add(ContextMenuItem.SEPARATOR);
 
-                list.add(new ContextMenuItem(Component.translatable("ftbchunks.gui.edit"), Icons.SETTINGS, _ -> openWaypointEditPanel()));
+                list.add(
+                    new ContextMenuItem(
+                        Component.translatable("ftbchunks.gui.edit"),
+                        Icons.SETTINGS,
+                        _ -> openWaypointEditPanel()));
 
-                WaypointShareMenu.build(ClientUtils.getClientPlayer(), value).ifPresent(list::add);
+                WaypointShareMenu.build(ClientUtils.getClientPlayer(), value)
+                    .ifPresent(list::add);
 
-                list.add(new ContextMenuItem(Component.translatable("gui.rename"), ItemIcon.ofItem(Items.writable_book), btn -> {
-                    EditableString config = new EditableString();
-                    config.setDefaultValue("");
-                    config.setValue(value.getName());
-                    config.onClicked(btn, MouseButton.LEFT, accepted -> {
-                        if (accepted) {
-                            value.setName(config.getValue());
-                        }
-                        computeWaypointTextWidth();
-                        openGui();
-                    });
-                }));
-                if (value.getType().canChangeColor()) {
-                    list.add(new ContextMenuItem(Component.translatable("ftbchunks.gui.change_color"), Icons.COLOR_RGB, btn -> {
-                        EditableColor col = new EditableColor();
-                        col.setValue(Color4I.rgb(value.getColor()));
-                        ColorSelectorPanel.popupAtMouse(btn.getGui(), col, accepted -> {
-                            if (accepted) {
-                                value.setColor(col.getValue().rgba());
-                                value.refreshIcon();
-                                if (widgets.get(1) instanceof TextField tf) {
-                                    tf.setColor(Color4I.rgb(value.getColor()));
+                list.add(
+                    new ContextMenuItem(
+                        Component.translatable("gui.rename"),
+                        ItemIcon.ofItem(Items.writable_book),
+                        btn -> {
+                            EditableString config = new EditableString();
+                            config.setDefaultValue("");
+                            config.setValue(value.getName());
+                            config.onClicked(btn, MouseButton.LEFT, accepted -> {
+                                if (accepted) {
+                                    value.setName(config.getValue());
                                 }
-                            }
-                        });
-                    }));
+                                computeWaypointTextWidth();
+                                openGui();
+                            });
+                        }));
+                if (value.getType()
+                    .canChangeColor()) {
+                    list.add(
+                        new ContextMenuItem(
+                            Component.translatable("ftbchunks.gui.change_color"),
+                            Icons.COLOR_RGB,
+                            btn -> {
+                                EditableColor col = new EditableColor();
+                                col.setValue(Color4I.rgb(value.getColor()));
+                                ColorSelectorPanel.popupAtMouse(btn.getGui(), col, accepted -> {
+                                    if (accepted) {
+                                        value.setColor(
+                                            col.getValue()
+                                                .rgba());
+                                        value.refreshIcon();
+                                        if (widgets.get(1) instanceof TextField tf) {
+                                            tf.setColor(Color4I.rgb(value.getColor()));
+                                        }
+                                    }
+                                });
+                            }));
                 }
-                if (ClientPermissions.hasPermission(Permissions.COMMANDS_GAMEMASTER)) {  // permissions are checked again on server!
-                    list.add(new ContextMenuItem(Component.translatable("ftbchunks.gui.teleport"), ItemIcon.ofItem(Items.ender_pearl), _ -> {
-                        Play2ServerNetworking.send(new TeleportFromMapPacket(value.getPos().above(), false, value.getDimension()));
-                        closeGui(false);
-                    }));
+                if (ClientPermissions.hasPermission(Permissions.COMMANDS_GAMEMASTER)) { // permissions are checked again
+                                                                                        // on server!
+                    list.add(
+                        new ContextMenuItem(
+                            Component.translatable("ftbchunks.gui.teleport"),
+                            ItemIcon.ofItem(Items.ender_pearl),
+                            _ -> {
+                                Play2ServerNetworking.send(
+                                    new TeleportFromMapPacket(
+                                        value.getPos()
+                                            .above(),
+                                        false,
+                                        value.getDimension()));
+                                closeGui(false);
+                            }));
                 }
                 list.add(new ContextMenuItem(DELETE, Icons.BIN, _ -> deleteWaypoint(true)));
 
@@ -253,12 +316,18 @@ public class WaypointEditorScreen extends AbstractGroupedButtonListScreen<Resour
 
         private void deleteWaypoint(boolean confirm) {
             if (confirm) {
-                getGui().openYesNo(Component.translatable("ftbchunks.gui.delete_waypoint", value.getDisplayName().copy()
-                        .withStyle(Style.EMPTY.withColor(value.getColor()))), Component.empty(), () -> {
-                    value.removeFromManager();
-                    WaypointEditorScreen.this.rebuildGroupData();
-                    getGui().refreshWidgets();
-                });
+                getGui().openYesNo(
+                    Component.translatable(
+                        "ftbchunks.gui.delete_waypoint",
+                        value.getDisplayName()
+                            .copy()
+                            .withStyle(Style.EMPTY.withColor(value.getColor()))),
+                    Component.empty(),
+                    () -> {
+                        value.removeFromManager();
+                        WaypointEditorScreen.this.rebuildGroupData();
+                        getGui().refreshWidgets();
+                    });
             } else {
                 value.removeFromManager();
                 WaypointEditorScreen.this.rebuildGroupData();
@@ -268,22 +337,29 @@ public class WaypointEditorScreen extends AbstractGroupedButtonListScreen<Resour
 
         private ContextMenuItem makeTitleMenuItem() {
             return new ContextMenuItem(value.getDisplayName(), Icon.empty(), null) {
+
                 @Override
                 public Icon<?> getIcon() {
-                    return value.getType().getIcon().withTint(Color4I.rgb(value.getColor()));
+                    return value.getType()
+                        .getIcon()
+                        .withTint(Color4I.rgb(value.getColor()));
                 }
             };
         }
     }
 
     private class WaypointTopPanel extends CustomTopPanel {
+
         private final SimpleButton addWaypointButton;
 
         public WaypointTopPanel() {
             super();
 
-            this.addWaypointButton = new SimpleButton(this, Component.translatable("ftbchunks.gui.add_waypoint"), Icons.ADD,
-                    (_, _) -> new WaypointAddScreen(new EditableString(), ClientUtils.getClientPlayer()).openGui());
+            this.addWaypointButton = new SimpleButton(
+                this,
+                Component.translatable("ftbchunks.gui.add_waypoint"),
+                Icons.ADD,
+                (_, _) -> new WaypointAddScreen(new EditableString(), ClientUtils.getClientPlayer()).openGui());
         }
 
         @Override

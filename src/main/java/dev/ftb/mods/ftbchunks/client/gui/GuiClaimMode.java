@@ -2,15 +2,18 @@ package dev.ftb.mods.ftbchunks.client.gui;
 
 import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
 import dev.ftb.mods.ftblibrary.icon.Icon;
-import dev.ftb.mods.ftblibrary.util.NameMap;
 import dev.ftb.mods.ftblibrary.modern.network.chat.Component;
+import dev.ftb.mods.ftblibrary.util.NameMap;
 
 public enum GuiClaimMode {
+
     FREEHAND("freehand"),
     RECTANGLE("rectangle"),
     CIRCLE("circle");
 
-    public static final NameMap<GuiClaimMode> NAME_MAP = NameMap.of(FREEHAND, values()).baseNameKey("ftbchunks.claim_mode").create();
+    public static final NameMap<GuiClaimMode> NAME_MAP = NameMap.of(FREEHAND, values())
+        .baseNameKey("ftbchunks.claim_mode")
+        .create();
 
     private final String key;
     private final Icon<?> icon;

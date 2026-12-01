@@ -1,24 +1,27 @@
 package dev.ftb.mods.ftbchunks.api;
 
-import dev.ftb.mods.ftblibrary.math.ChunkDimPos;
-import dev.ftb.mods.ftbteams.api.Team;
-import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
-import dev.ftb.mods.ftblibrary.modern.core.BlockPos;
-import dev.ftb.mods.ftblibrary.modern.resources.ResourceKey;
-import net.minecraft.entity.player.EntityPlayerMP;
-import dev.ftb.mods.ftblibrary.modern.world.InteractionHand;
-import net.minecraft.entity.Entity;
-import dev.ftb.mods.ftblibrary.modern.world.level.Level;
-import org.jspecify.annotations.Nullable;
-
 import java.util.Collection;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Predicate;
 
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayerMP;
+
+import org.jspecify.annotations.Nullable;
+
+import dev.ftb.mods.ftblibrary.math.ChunkDimPos;
+import dev.ftb.mods.ftblibrary.modern.core.BlockPos;
+import dev.ftb.mods.ftblibrary.modern.resources.ResourceKey;
+import dev.ftb.mods.ftblibrary.modern.world.InteractionHand;
+import dev.ftb.mods.ftblibrary.modern.world.level.Level;
+import dev.ftb.mods.ftbteams.api.Team;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+
 /// Top-level manager for all known claims and teams. You can get an instance of this via
 /// [FTBChunksAPI.API#getManager()].
 public interface ClaimedChunkManager {
+
     /// Get the FTB Chunks team data for the given team, creating a new instance if necessary.
     ///
     /// @param team the team
@@ -88,7 +91,8 @@ public interface ClaimedChunkManager {
     /// @param protection the type of protection being checked for
     /// @param targetEntity the entity being acted upon, if any (e.g. a painting, armor stand etc.)
     /// @return true to prevent the interaction, false to permit it
-    boolean shouldPreventInteraction(@Nullable Entity actor, InteractionHand hand, BlockPos pos, Protection protection, @Nullable Entity targetEntity);
+    boolean shouldPreventInteraction(@Nullable Entity actor, InteractionHand hand, BlockPos pos, Protection protection,
+        @Nullable Entity targetEntity);
 
     /// Get an unmodifiable view of all currently force-loaded chunks, grouped by dimension. The key of the returned
     /// map is a long encoding of the chunk position; you can obtain the chunk pos via `new ChunkPos(long pos)`.

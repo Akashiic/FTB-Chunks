@@ -1,143 +1,153 @@
 package dev.ftb.mods.ftbchunks.client.map.color;
 
 import java.awt.image.BufferedImage;
-import javax.imageio.ImageIO;
-import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
-import dev.ftb.mods.ftblibrary.icon.Color4I;
-import net.minecraft.client.Minecraft;
-import dev.ftb.mods.ftblibrary.modern.util.Mth;
-import org.jspecify.annotations.Nullable;
-
 import java.io.InputStream;
 import java.util.HashMap;
 
+import javax.imageio.ImageIO;
+
+import net.minecraft.client.Minecraft;
+
+import org.jspecify.annotations.Nullable;
+
+import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
+import dev.ftb.mods.ftblibrary.icon.Color4I;
+import dev.ftb.mods.ftblibrary.modern.util.Mth;
+
 public class ColorUtils {
-	private static Color4I @Nullable[] reducedColorPalette = null;
-	private static Color4I @Nullable[] topographyPalette = null;
-	private static Color4I @Nullable[][] lightMapPalette = null;
-	private static final HashMap<Color4I, Color4I> reducedColorMap = new HashMap<>();
 
-	/// Modern `NativeImage`s are ABGR in memory; the map images here are plain ARGB `int[]`s, which is what 1.7.10's
-	/// `DynamicTexture` uploads, so the "native" format is ARGB and these are identities (kept for upstream's call sites).
-	public static int convertToNative(int c) {
-		return c;
-	}
+    private static Color4I @Nullable [] reducedColorPalette = null;
+    private static Color4I @Nullable [] topographyPalette = null;
+    private static Color4I @Nullable [][] lightMapPalette = null;
+    private static final HashMap<Color4I, Color4I> reducedColorMap = new HashMap<>();
 
-	public static int convertFromNative(int c) {
-		return c;
-	}
+    /// Modern `NativeImage`s are ABGR in memory; the map images here are plain ARGB `int[]`s, which is what 1.7.10's
+    /// `DynamicTexture` uploads, so the "native" format is ARGB and these are identities (kept for upstream's call
+    /// sites).
+    public static int convertToNative(int c) {
+        return c;
+    }
 
-	/// An image from this mod's resources, or null.
-	@Nullable
-	private static BufferedImage readImage(String path) {
-		try (InputStream stream = Minecraft.getMinecraft().getResourceManager().getResource(FTBChunksAPI.id(path)).getInputStream()) {
-			return ImageIO.read(stream);
-		} catch (Exception ignored) {
-			return null;
-		}
-	}
+    public static int convertFromNative(int c) {
+        return c;
+    }
 
-	public static Color4I addBrightness(Color4I c, float f) {
-		float r = c.redf() + f;
-		float g = c.greenf() + f;
-		float b = c.bluef() + f;
+    /// An image from this mod's resources, or null.
+    @Nullable
+    private static BufferedImage readImage(String path) {
+        try (InputStream stream = Minecraft.getMinecraft()
+            .getResourceManager()
+            .getResource(FTBChunksAPI.id(path))
+            .getInputStream()) {
+            return ImageIO.read(stream);
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
 
-		int ri = Mth.clamp((int) (r * 255F), 0, 255);
-		int gi = Mth.clamp((int) (g * 255F), 0, 255);
-		int bi = Mth.clamp((int) (b * 255F), 0, 255);
+    public static Color4I addBrightness(Color4I c, float f) {
+        float r = c.redf() + f;
+        float g = c.greenf() + f;
+        float b = c.bluef() + f;
 
-		return Color4I.rgb(ri, gi, bi);
-	}
+        int ri = Mth.clamp((int) (r * 255F), 0, 255);
+        int gi = Mth.clamp((int) (g * 255F), 0, 255);
+        int bi = Mth.clamp((int) (b * 255F), 0, 255);
 
-	public static Color4I reduce(Color4I c) {
-		if (reducedColorPalette == null) {
-			reducedColorPalette = new Color4I[0];
+        return Color4I.rgb(ri, gi, bi);
+    }
 
-			BufferedImage image = readImage("textures/reduced_color_palette.png");
-			if (image != null) {
-				int w = image.getWidth();
-				int h = image.getHeight();
+    public static Color4I reduce(Color4I c) {
+        if (reducedColorPalette == null) {
+            reducedColorPalette = new Color4I[0];
 
-				reducedColorPalette = new Color4I[w * h];
+            BufferedImage image = readImage("textures/reduced_color_palette.png");
+            if (image != null) {
+                int w = image.getWidth();
+                int h = image.getHeight();
 
-				for (int x = 0; x < w; x++) {
-					for (int y = 0; y < h; y++) {
-						reducedColorPalette[x + y * w] = Color4I.rgb(image.getRGB(x, y) & 0xFFFFFF);
-					}
-				}
-			}
-		}
+                reducedColorPalette = new Color4I[w * h];
 
-		if (reducedColorPalette.length == 0) {
-			return c;
-		}
+                for (int x = 0; x < w; x++) {
+                    for (int y = 0; y < h; y++) {
+                        reducedColorPalette[x + y * w] = Color4I.rgb(image.getRGB(x, y) & 0xFFFFFF);
+                    }
+                }
+            }
+        }
 
-		return reducedColorMap.computeIfAbsent(c, col -> {
-			int r = col.redi();
-			int g = col.greeni();
-			int b = col.bluei();
-			long prevDist = Long.MAX_VALUE;
-			Color4I colr = Color4I.BLACK;
+        if (reducedColorPalette.length == 0) {
+            return c;
+        }
 
-			for (Color4I rcol : reducedColorPalette) {
-				long dr = r - rcol.redi();
-				long dg = g - rcol.greeni();
-				long db = b - rcol.bluei();
-				long d = dr * dr + dg * dg + db * db;
+        return reducedColorMap.computeIfAbsent(c, col -> {
+            int r = col.redi();
+            int g = col.greeni();
+            int b = col.bluei();
+            long prevDist = Long.MAX_VALUE;
+            Color4I colr = Color4I.BLACK;
 
-				if (d < prevDist) {
-					prevDist = d;
-					colr = rcol;
-				}
-			}
+            for (Color4I rcol : reducedColorPalette) {
+                long dr = r - rcol.redi();
+                long dg = g - rcol.greeni();
+                long db = b - rcol.bluei();
+                long d = dr * dr + dg * dg + db * db;
 
-			return colr;
-		});
-	}
+                if (d < prevDist) {
+                    prevDist = d;
+                    colr = rcol;
+                }
+            }
 
-	public static Color4I[] getTopographyPalette() {
-		if (topographyPalette == null) {
-			topographyPalette = new Color4I[0];
+            return colr;
+        });
+    }
 
-			BufferedImage image = readImage("textures/topography_palette.png");
-			if (image != null) {
-				int w = image.getWidth();
-				int h = image.getHeight();
+    public static Color4I[] getTopographyPalette() {
+        if (topographyPalette == null) {
+            topographyPalette = new Color4I[0];
 
-				topographyPalette = new Color4I[w * h];
+            BufferedImage image = readImage("textures/topography_palette.png");
+            if (image != null) {
+                int w = image.getWidth();
+                int h = image.getHeight();
 
-				for (int x = 0; x < w; x++) {
-					for (int y = 0; y < h; y++) {
-						topographyPalette[x + y * w] = Color4I.rgb(image.getRGB(x, y)).withAlpha(255);
-					}
-				}
-			}
-		}
+                topographyPalette = new Color4I[w * h];
 
-		return topographyPalette;
-	}
+                for (int x = 0; x < w; x++) {
+                    for (int y = 0; y < h; y++) {
+                        topographyPalette[x + y * w] = Color4I.rgb(image.getRGB(x, y))
+                            .withAlpha(255);
+                    }
+                }
+            }
+        }
 
-	public static Color4I[][] getLightMapPalette() {
-		if (lightMapPalette == null) {
-			lightMapPalette = new Color4I[0][0];
+        return topographyPalette;
+    }
 
-			BufferedImage image = readImage("textures/lightmap_palette.png");
-			if (image != null) {
-				int w = image.getWidth();
-				int h = image.getHeight();
+    public static Color4I[][] getLightMapPalette() {
+        if (lightMapPalette == null) {
+            lightMapPalette = new Color4I[0][0];
 
-				lightMapPalette = new Color4I[w][h];
+            BufferedImage image = readImage("textures/lightmap_palette.png");
+            if (image != null) {
+                int w = image.getWidth();
+                int h = image.getHeight();
 
-				for (int x = 0; x < w; x++) {
-					for (int y = 0; y < h; y++) {
-						lightMapPalette[x][y] = Color4I.rgb(image.getRGB(x, y)).withAlpha(255);
-					}
-				}
-			}
-		}
+                lightMapPalette = new Color4I[w][h];
 
-		return lightMapPalette;
-	}
+                for (int x = 0; x < w; x++) {
+                    for (int y = 0; y < h; y++) {
+                        lightMapPalette[x][y] = Color4I.rgb(image.getRGB(x, y))
+                            .withAlpha(255);
+                    }
+                }
+            }
+        }
+
+        return lightMapPalette;
+    }
 
     public static void cleanup() {
         reducedColorMap.clear();

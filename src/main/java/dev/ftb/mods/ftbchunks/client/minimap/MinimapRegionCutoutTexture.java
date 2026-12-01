@@ -29,14 +29,18 @@ public class MinimapRegionCutoutTexture {
     public MinimapRegionCutoutTexture() {
         var size = FTBChunks.MINIMAP_SIZE;
         texture = new DynamicTexture(size, size);
-        Minecraft.getMinecraft().getTextureManager().loadTexture(ID, texture);
+        Minecraft.getMinecraft()
+            .getTextureManager()
+            .loadTexture(ID, texture);
     }
 
     public void update(ResourceKey<Level> key, XZ chunkPos) {
-        if (MapDimension.getCurrent().isEmpty()) {
+        if (MapDimension.getCurrent()
+            .isEmpty()) {
             return;
         }
-        MapDimension dim = MapDimension.getCurrent().get();
+        MapDimension dim = MapDimension.getCurrent()
+            .get();
         if (dim.dimension != key) {
             return;
         }
@@ -92,7 +96,8 @@ public class MinimapRegionCutoutTexture {
         texture.updateDynamicTexture();
 
         // filtering: linear when zoomed out far enough, nearest otherwise; clamped at the edges
-        int filter = FTBChunksClientConfig.shouldBlurTexture(FTBChunksClientConfig.MINIMAP_ZOOM.get()) ? GL11.GL_LINEAR : GL11.GL_NEAREST;
+        int filter = FTBChunksClientConfig.shouldBlurTexture(FTBChunksClientConfig.MINIMAP_ZOOM.get()) ? GL11.GL_LINEAR
+            : GL11.GL_NEAREST;
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture.getGlTextureId());
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, filter);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, filter);
@@ -107,9 +112,9 @@ public class MinimapRegionCutoutTexture {
         int firstRegion = (centreChunk - FTBChunks.TILE_OFFSET) >> 5;
         for (int m = 1; m < FTBChunks.TILES; m++) {
             if (((centreChunk + m - FTBChunks.TILE_OFFSET) >> 5) != firstRegion) {
-                return new int[]{0, m, FTBChunks.TILES};
+                return new int[] { 0, m, FTBChunks.TILES };
             }
         }
-        return new int[]{0, FTBChunks.TILES};
+        return new int[] { 0, FTBChunks.TILES };
     }
 }

@@ -1,7 +1,8 @@
 package dev.ftb.mods.ftbchunks.client.gui.map;
 
-import dev.ftb.mods.ftblibrary.client.util.ClientPermissions;
-import dev.ftb.mods.ftblibrary.modern.world.phys.Vec3;
+import net.minecraft.client.Minecraft;
+
+import org.jspecify.annotations.Nullable;
 
 import dev.ftb.mods.ftbchunks.FTBChunks;
 import dev.ftb.mods.ftbchunks.client.FTBChunksClient;
@@ -18,21 +19,22 @@ import dev.ftb.mods.ftblibrary.client.gui.widget.Panel;
 import dev.ftb.mods.ftblibrary.client.gui.widget.SimpleButton;
 import dev.ftb.mods.ftblibrary.client.gui.widget.ToggleableButton;
 import dev.ftb.mods.ftblibrary.client.icon.IconHelper;
+import dev.ftb.mods.ftblibrary.client.util.ClientPermissions;
 import dev.ftb.mods.ftblibrary.client.util.ClientUtils;
 import dev.ftb.mods.ftblibrary.icon.Color4I;
 import dev.ftb.mods.ftblibrary.icon.Icons;
-import dev.ftb.mods.ftblibrary.platform.network.Play2ServerNetworking;
-import dev.ftb.mods.ftblibrary.util.TooltipList;
-import dev.ftb.mods.ftbteams.api.Team;
 import dev.ftb.mods.ftblibrary.modern.ChatFormatting;
-import net.minecraft.client.Minecraft;
 import dev.ftb.mods.ftblibrary.modern.client.gui.GuiGraphics;
 import dev.ftb.mods.ftblibrary.modern.network.chat.Component;
 import dev.ftb.mods.ftblibrary.modern.network.chat.MutableComponent;
 import dev.ftb.mods.ftblibrary.modern.server.permissions.Permissions;
-import org.jspecify.annotations.Nullable;
+import dev.ftb.mods.ftblibrary.modern.world.phys.Vec3;
+import dev.ftb.mods.ftblibrary.platform.network.Play2ServerNetworking;
+import dev.ftb.mods.ftblibrary.util.TooltipList;
+import dev.ftb.mods.ftbteams.api.Team;
 
 public class ChunkScreen extends AbstractThreePanelScreen<ChunkScreenPanel> {
+
     private final MapDimension dimension;
     @Nullable
     private final Team openedAs;
@@ -44,13 +46,16 @@ public class ChunkScreen extends AbstractThreePanelScreen<ChunkScreenPanel> {
         showCloseButton(true);
         showScrollBar(false);
 
-        largeMapButton = new SimpleButton(this, Component.translatable("ftbchunks.gui.large_map"), Icons.MAP,
-                (_, _) -> LargeMapScreen.openMap()
-        );
+        largeMapButton = new SimpleButton(
+            this,
+            Component.translatable("ftbchunks.gui.large_map"),
+            Icons.MAP,
+            (_, _) -> LargeMapScreen.openMap());
 
         // force a refresh of the minimap texture, which is what we use as the claim GUI background
         // if player isn't rendering minimap for any reason, the dynamic texture may not be registered
-        FTBChunksClient.INSTANCE.getMinimapRenderer().refreshMinimapTextureNow(Vec3.position(ClientUtils.getClientPlayer()), dimension);
+        FTBChunksClient.INSTANCE.getMinimapRenderer()
+            .refreshMinimapTextureNow(Vec3.position(ClientUtils.getClientPlayer()), dimension);
     }
 
     @Override
@@ -88,10 +93,10 @@ public class ChunkScreen extends AbstractThreePanelScreen<ChunkScreenPanel> {
     }
 
     public static void openChunkScreen(@Nullable Team openedAs) {
-        MapDimension.getCurrent().ifPresentOrElse(
+        MapDimension.getCurrent()
+            .ifPresentOrElse(
                 mapDimension -> new ChunkScreen(mapDimension, openedAs).openGui(),
-                () -> FTBChunks.LOGGER.warn("MapDimension data missing?? not opening chunk screen")
-        );
+                () -> FTBChunks.LOGGER.warn("MapDimension data missing?? not opening chunk screen"));
     }
 
     public static void openChunkScreen() {
@@ -108,8 +113,7 @@ public class ChunkScreen extends AbstractThreePanelScreen<ChunkScreenPanel> {
     }
 
     @Override
-    protected void doAccept() {
-    }
+    protected void doAccept() {}
 
     @Override
     public void onClosed() {
@@ -146,6 +150,7 @@ public class ChunkScreen extends AbstractThreePanelScreen<ChunkScreenPanel> {
     }
 
     protected class CustomTopPanel extends Panel {
+
         private final Button closeButton;
         private final Button removeAllClaims;
         private final Button adminButton;
@@ -155,23 +160,32 @@ public class ChunkScreen extends AbstractThreePanelScreen<ChunkScreenPanel> {
         public CustomTopPanel() {
             super(ChunkScreen.this);
 
-            closeButton = new SimpleButton(this, Component.translatable("gui.close"), Icons.CANCEL,
-                    (_, _) -> doCancel())
-                    .setForceButtonSize(false);
+            closeButton = new SimpleButton(
+                this,
+                Component.translatable("gui.close"),
+                Icons.CANCEL,
+                (_, _) -> doCancel()).setForceButtonSize(false);
 
-            mouseReferenceButton = new SimpleButton(this, Component.translatable("ftbchunks.gui.chunk_info"), Icons.KEYBOARD,
-                    (_, _) -> new ChunkMouseReferenceScreen().openGui())
-                    .setForceButtonSize(false);
+            mouseReferenceButton = new SimpleButton(
+                this,
+                Component.translatable("ftbchunks.gui.chunk_info"),
+                Icons.KEYBOARD,
+                (_, _) -> new ChunkMouseReferenceScreen().openGui()).setForceButtonSize(false);
 
-            removeAllClaims = new SimpleButton(this, Component.translatable("ftbchunks.gui.unclaim_all"), Icons.BIN,
-                    (_, _) -> {
-                        if (isShiftKeyDown()) {
-                            mainPanel.removeAllClaims();
-                        } else {
-                            getGui().openYesNo(Component.translatable("ftbchunks.gui.unclaim_all"), Component.translatable("ftbchunks.gui.unclaim_all.description"), mainPanel::removeAllClaims);
-                        }
-                    })
-                    .setForceButtonSize(false);
+            removeAllClaims = new SimpleButton(
+                this,
+                Component.translatable("ftbchunks.gui.unclaim_all"),
+                Icons.BIN,
+                (_, _) -> {
+                    if (isShiftKeyDown()) {
+                        mainPanel.removeAllClaims();
+                    } else {
+                        getGui().openYesNo(
+                            Component.translatable("ftbchunks.gui.unclaim_all"),
+                            Component.translatable("ftbchunks.gui.unclaim_all.description"),
+                            mainPanel::removeAllClaims);
+                    }
+                }).setForceButtonSize(false);
 
             adminButton = new AdminButton().setForceButtonSize(false);
 
@@ -182,7 +196,9 @@ public class ChunkScreen extends AbstractThreePanelScreen<ChunkScreenPanel> {
         public void addWidgets() {
             add(closeButton);
             add(removeAllClaims);
-            if (!Minecraft.getMinecraft().isSingleplayer() && openedAs == null && ClientPermissions.hasPermission(Permissions.COMMANDS_GAMEMASTER)) {
+            if (!Minecraft.getMinecraft()
+                .isSingleplayer() && openedAs == null
+                && ClientPermissions.hasPermission(Permissions.COMMANDS_GAMEMASTER)) {
                 add(adminButton);
             }
             add(mouseReferenceButton);
@@ -206,13 +222,19 @@ public class ChunkScreen extends AbstractThreePanelScreen<ChunkScreenPanel> {
         }
 
         private class AdminButton extends ToggleableButton {
+
             private static final Component DISABLED = Component.translatable("ftbchunks.gui.admin_mode_disabled");
             private static final Component ENABLED = Component.translatable("ftbchunks.gui.admin_mode_enabled");
-            private static final Component MORE_INFO = Component.translatable("ftbchunks.gui.admin_mode_info").withStyle(ChatFormatting.GRAY);
+            private static final Component MORE_INFO = Component.translatable("ftbchunks.gui.admin_mode_info")
+                .withStyle(ChatFormatting.GRAY);
 
             public AdminButton() {
-                super(CustomTopPanel.this, false, Icons.LOCK_OPEN, Icons.LOCK, (_, newState) ->
-                        ChunkScreen.this.getChunkScreen().isAdminEnabled = newState);
+                super(
+                    CustomTopPanel.this,
+                    false,
+                    Icons.LOCK_OPEN,
+                    Icons.LOCK,
+                    (_, newState) -> ChunkScreen.this.getChunkScreen().isAdminEnabled = newState);
                 setEnabledText(ENABLED);
                 setDisabledText(DISABLED);
             }
@@ -225,18 +247,27 @@ public class ChunkScreen extends AbstractThreePanelScreen<ChunkScreenPanel> {
         }
 
         private class ClaimModeButton extends SimpleButton {
+
             public ClaimModeButton() {
-                super(CustomTopPanel.this, FTBChunksClientConfig.CLAIM_MODE.get().description(), FTBChunksClientConfig.CLAIM_MODE.get().icon(), (btn, _) -> {
-                    GuiClaimMode newClaimMode = FTBChunksClientConfig.CLAIM_MODE.get().next();
-                    btn.setIcon(newClaimMode.icon());
-                    btn.setTitle(newClaimMode.description());
-                    FTBChunksClientConfig.CLAIM_MODE.set(newClaimMode);
-                });
+                super(
+                    CustomTopPanel.this,
+                    FTBChunksClientConfig.CLAIM_MODE.get()
+                        .description(),
+                    FTBChunksClientConfig.CLAIM_MODE.get()
+                        .icon(),
+                    (btn, _) -> {
+                        GuiClaimMode newClaimMode = FTBChunksClientConfig.CLAIM_MODE.get()
+                            .next();
+                        btn.setIcon(newClaimMode.icon());
+                        btn.setTitle(newClaimMode.description());
+                        FTBChunksClientConfig.CLAIM_MODE.set(newClaimMode);
+                    });
             }
         }
     }
 
     private static class ChunkMouseReferenceScreen extends KeyReferenceScreen {
+
         public ChunkMouseReferenceScreen() {
             super("ftbchunks.gui.chunk_info.text");
         }
@@ -248,13 +279,13 @@ public class ChunkScreen extends AbstractThreePanelScreen<ChunkScreenPanel> {
     }
 
     private class CustomBottomPanel extends Panel {
+
         public CustomBottomPanel() {
             super(ChunkScreen.this);
         }
 
         @Override
-        public void addWidgets() {
-        }
+        public void addWidgets() {}
 
         @Override
         public void alignWidgets() {
@@ -271,25 +302,41 @@ public class ChunkScreen extends AbstractThreePanelScreen<ChunkScreenPanel> {
             int claimed = generalChunkData.claimed();
             int maxClaim = generalChunkData.maxClaimChunks();
 
-            MutableComponent claimedComponent = Component.translatable("ftbchunks.gui.claimed").append(Component.literal(": ")
-                    .append(Component.literal(claimed + " / " + maxClaim)
-                            .withStyle(claimed > maxClaim ? ChatFormatting.RED : claimed == maxClaim ? ChatFormatting.YELLOW : ChatFormatting.GREEN)));
+            MutableComponent claimedComponent = Component.translatable("ftbchunks.gui.claimed")
+                .append(
+                    Component.literal(": ")
+                        .append(
+                            Component.literal(claimed + " / " + maxClaim)
+                                .withStyle(
+                                    claimed > maxClaim ? ChatFormatting.RED
+                                        : claimed == maxClaim ? ChatFormatting.YELLOW : ChatFormatting.GREEN)));
             theme.drawString(graphics, claimedComponent, x + 4, y + 4);
 
             int loaded = generalChunkData.loaded();
             int maxLoaded = generalChunkData.maxForceLoadChunks();
 
-            MutableComponent forceLoadComponent = Component.translatable("ftbchunks.gui.force_loaded").append(Component.literal(": "))
-                    .append(Component.literal(loaded + " / " + maxLoaded)
-                                    .withStyle(loaded > maxLoaded ? ChatFormatting.RED : loaded == maxLoaded ? ChatFormatting.YELLOW : ChatFormatting.GREEN));
+            MutableComponent forceLoadComponent = Component.translatable("ftbchunks.gui.force_loaded")
+                .append(Component.literal(": "))
+                .append(
+                    Component.literal(loaded + " / " + maxLoaded)
+                        .withStyle(
+                            loaded > maxLoaded ? ChatFormatting.RED
+                                : loaded == maxLoaded ? ChatFormatting.YELLOW : ChatFormatting.GREEN));
             String forceLoadText = forceLoadComponent.getString();
             int forceLoadX = x + w - theme.getStringWidth(forceLoadText) - 2;
             theme.drawString(graphics, forceLoadComponent, forceLoadX, y + 4);
 
             if (openedAs != null) {
-                String openAsMessage = Component.translatable("ftbchunks.gui.opened_as", openedAs.getName()).getString();
+                String openAsMessage = Component.translatable("ftbchunks.gui.opened_as", openedAs.getName())
+                    .getString();
                 int openAsX = x + w - theme.getStringWidth(openAsMessage) - 2;
-                theme.drawString(graphics, openAsMessage, openAsX, y + h - theme.getFontHeight(), Color4I.WHITE, Theme.SHADOW);
+                theme.drawString(
+                    graphics,
+                    openAsMessage,
+                    openAsX,
+                    y + h - theme.getFontHeight(),
+                    Color4I.WHITE,
+                    Theme.SHADOW);
             }
         }
     }

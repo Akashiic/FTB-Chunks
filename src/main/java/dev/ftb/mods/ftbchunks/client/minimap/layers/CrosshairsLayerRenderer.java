@@ -6,6 +6,7 @@ import dev.ftb.mods.ftbchunks.config.FTBChunksClientConfig;
 import dev.ftb.mods.ftblibrary.modern.client.gui.GuiGraphics;
 
 public enum CrosshairsLayerRenderer implements MinimapLayerRenderer {
+
     INSTANCE;
 
     @Override

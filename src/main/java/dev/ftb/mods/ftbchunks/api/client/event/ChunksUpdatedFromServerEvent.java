@@ -1,11 +1,16 @@
 package dev.ftb.mods.ftbchunks.api.client.event;
 
-import dev.ftb.mods.ftblibrary.math.ChunkDimPos;
-import dev.ftb.mods.ftbteams.api.Team;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Date;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Consumer;
+
 import org.jspecify.annotations.Nullable;
 
-import java.util.*;
-import java.util.function.Consumer;
+import dev.ftb.mods.ftblibrary.math.ChunkDimPos;
+import dev.ftb.mods.ftbteams.api.Team;
 
 /// Fired when the client receives an update from the server about the claim or force-loading status of a chunk. One
 /// event may contain multiple chunk/dimension positions; they are aggregated by owning team and claim/forceload/expiry
@@ -18,13 +23,10 @@ import java.util.function.Consumer;
 /// * `FTBChunksClientEvent.ChunkUpdatedFromServer` (NeoForge)
 /// * `FTBChunksClientEvents.CHUNKS_UPDATED_FROM_SERVER` (Fabric)
 public interface ChunksUpdatedFromServerEvent extends Consumer<ChunksUpdatedFromServerEvent.Data> {
-    record Data(
-            Set<ChunkDimPos> chunkDimPos,
-            @Nullable Team team,
-            @Nullable Date claimed,
-            @Nullable Date forceLoaded,
-            @Nullable Date expiry
-    ) {
+
+    record Data(Set<ChunkDimPos> chunkDimPos, @Nullable Team team, @Nullable Date claimed, @Nullable Date forceLoaded,
+        @Nullable Date expiry) {
+
         /// Get the team to which this chunk belongs.
         ///
         /// @return the owning team, or `Optional.empty()` if the chunk is unclaimed
@@ -53,7 +55,8 @@ public interface ChunksUpdatedFromServerEvent extends Consumer<ChunksUpdatedFrom
 
         /// Get the time at which any force-loading for this chunk will expire.
         ///
-        /// @return the expiry time, or `Optional.empty()` if the chunk is not force-loaded or force-loading does not expire
+        /// @return the expiry time, or `Optional.empty()` if the chunk is not force-loaded or force-loading does not
+        /// expire
         public Optional<Date> getForceLoadExpiryTime() {
             return Optional.ofNullable(expiry);
         }

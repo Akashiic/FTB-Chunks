@@ -1,81 +1,86 @@
 package dev.ftb.mods.ftbchunks.client.map;
 
-import dev.ftb.mods.ftblibrary.icon.Icon;
-import org.jspecify.annotations.Nullable;
-
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
+import org.jspecify.annotations.Nullable;
+
+import dev.ftb.mods.ftblibrary.icon.Icon;
+
 public class WaypointType {
-	private static final Map<String, WaypointType> TYPES = new ConcurrentHashMap<>();
 
-	public static final WaypointType DEFAULT
-			= WaypointType.builder().withOutsideIcon("ftbchunks:textures/waypoint_default_outside.png").canChangeColor().build("default");
-	public static final WaypointType DEATH
-			= WaypointType.builder().build("death");
+    private static final Map<String, WaypointType> TYPES = new ConcurrentHashMap<>();
 
-	private final String id;
-	private final Icon<?> icon;
-	private final Icon<?> outsideIcon;
-	private final boolean canChangeColor;
+    public static final WaypointType DEFAULT = WaypointType.builder()
+        .withOutsideIcon("ftbchunks:textures/waypoint_default_outside.png")
+        .canChangeColor()
+        .build("default");
+    public static final WaypointType DEATH = WaypointType.builder()
+        .build("death");
 
-	public static Builder builder() {
-		return new Builder();
-	}
+    private final String id;
+    private final Icon<?> icon;
+    private final Icon<?> outsideIcon;
+    private final boolean canChangeColor;
 
-	public static WaypointType forId(String typeName) {
-		return TYPES.getOrDefault(typeName, WaypointType.DEFAULT);
-	}
+    public static Builder builder() {
+        return new Builder();
+    }
 
-	private WaypointType(String id, Builder builder) {
-		this.id = id;
+    public static WaypointType forId(String typeName) {
+        return TYPES.getOrDefault(typeName, WaypointType.DEFAULT);
+    }
 
-		icon = Icon.getIcon("ftbchunks:textures/waypoint_" + this.id + ".png");
-		outsideIcon = Objects.requireNonNullElse(builder.outsideIcon, icon);
-		canChangeColor = builder.canChangeColor;
-	}
+    private WaypointType(String id, Builder builder) {
+        this.id = id;
 
-	public String getId() {
-		return id;
-	}
+        icon = Icon.getIcon("ftbchunks:textures/waypoint_" + this.id + ".png");
+        outsideIcon = Objects.requireNonNullElse(builder.outsideIcon, icon);
+        canChangeColor = builder.canChangeColor;
+    }
 
-	public Icon<?> getOutsideIcon() {
-		return outsideIcon;
-	}
+    public String getId() {
+        return id;
+    }
 
-	public boolean canChangeColor() {
-		return canChangeColor;
-	}
+    public Icon<?> getOutsideIcon() {
+        return outsideIcon;
+    }
 
-	public Icon<?> getIcon() {
-		return icon;
-	}
+    public boolean canChangeColor() {
+        return canChangeColor;
+    }
 
-	public static class Builder {
-		@Nullable
-		private Icon<?> outsideIcon = null;
-		private boolean canChangeColor = false;
+    public Icon<?> getIcon() {
+        return icon;
+    }
 
-		public Builder withOutsideIcon(String icon) {
-			outsideIcon = Icon.getIcon(icon);
-			return this;
-		}
+    public static class Builder {
 
-		public Builder withOutsideIcon(Icon<?> icon) {
-			outsideIcon = icon;
-			return this;
-		}
+        @Nullable
+        private Icon<?> outsideIcon = null;
+        private boolean canChangeColor = false;
 
-		public Builder canChangeColor() {
-			canChangeColor = true;
-			return this;
-		}
+        public Builder withOutsideIcon(String icon) {
+            outsideIcon = Icon.getIcon(icon);
+            return this;
+        }
 
-		public WaypointType build(String id) {
-			WaypointType type = new WaypointType(id, this);
-			TYPES.put(id, type);
-			return type;
-		}
-	}
+        public Builder withOutsideIcon(Icon<?> icon) {
+            outsideIcon = icon;
+            return this;
+        }
+
+        public Builder canChangeColor() {
+            canChangeColor = true;
+            return this;
+        }
+
+        public WaypointType build(String id) {
+            WaypointType type = new WaypointType(id, this);
+            TYPES.put(id, type);
+            return type;
+        }
+    }
 }

@@ -1,19 +1,21 @@
 package dev.ftb.mods.ftbchunks.api.client.waypoint;
 
+import java.util.Optional;
+
+import net.minecraft.entity.Entity;
+
 import dev.ftb.mods.ftbchunks.api.client.icon.WaypointIcon;
 import dev.ftb.mods.ftblibrary.modern.core.BlockPos;
 import dev.ftb.mods.ftblibrary.modern.network.chat.Component;
 import dev.ftb.mods.ftblibrary.modern.resources.ResourceKey;
-import net.minecraft.entity.Entity;
 import dev.ftb.mods.ftblibrary.modern.world.level.Level;
-
-import java.util.Optional;
 
 /// A waypoint; these can be displayed on the minimap, the large fullscreen map, or as in-world icons. Waypoints can be
 /// added by players, or automatically added on player death.
 ///
 /// See also [WaypointManager] for methods to add/delete/retrieve waypoints.
 public interface Waypoint {
+
     /// Get the dimension this waypoint is in.
     ///
     /// @return the dimension

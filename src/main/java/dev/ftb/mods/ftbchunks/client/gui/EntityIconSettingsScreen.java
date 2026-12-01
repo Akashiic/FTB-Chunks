@@ -1,10 +1,16 @@
 package dev.ftb.mods.ftbchunks.client.gui;
 
-import dev.ftb.mods.ftbchunks.util.EntityTypeKeys;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityList;
+
 import dev.ftb.mods.ftbchunks.client.mapicon.EntityIconUtils;
 import dev.ftb.mods.ftbchunks.config.FTBChunksClientConfig;
+import dev.ftb.mods.ftbchunks.util.EntityTypeKeys;
 import dev.ftb.mods.ftblibrary.client.gui.screens.AbstractGroupedButtonListScreen;
 import dev.ftb.mods.ftblibrary.client.gui.theme.Theme;
 import dev.ftb.mods.ftblibrary.client.gui.widget.Panel;
@@ -15,16 +21,13 @@ import dev.ftb.mods.ftblibrary.client.icon.IconHelper;
 import dev.ftb.mods.ftblibrary.icon.EntityIconLoader;
 import dev.ftb.mods.ftblibrary.icon.Icon;
 import dev.ftb.mods.ftblibrary.icon.Icons;
-import dev.ftb.mods.ftblibrary.util.TooltipList;
 import dev.ftb.mods.ftblibrary.modern.client.gui.GuiGraphics;
 import dev.ftb.mods.ftblibrary.modern.network.chat.Component;
+import dev.ftb.mods.ftblibrary.util.TooltipList;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Objects;
+public class EntityIconSettingsScreen
+    extends AbstractGroupedButtonListScreen<EntityTypeKeys.Category, Class<? extends Entity>> {
 
-public class EntityIconSettingsScreen extends AbstractGroupedButtonListScreen<EntityTypeKeys.Category, Class<? extends Entity>> {
     private final boolean showCreationButton;
 
     public EntityIconSettingsScreen(boolean showCreationButton) {
@@ -38,24 +41,33 @@ public class EntityIconSettingsScreen extends AbstractGroupedButtonListScreen<En
         for (EntityTypeKeys.Category mobCategory : EntityTypeKeys.Category.values()) {
             List<Class<? extends Entity>> entityTypes = new ArrayList<>();
             for (Object o : EntityList.classToStringMapping.keySet()) {
-                @SuppressWarnings("unchecked") Class<? extends Entity> entityType = (Class<? extends Entity>) o;
+                @SuppressWarnings("unchecked")
+                Class<? extends Entity> entityType = (Class<? extends Entity>) o;
                 if (EntityTypeKeys.Category.of(entityType) == mobCategory && EntityIconUtils.canTypeRender(entityType)
-                        && EntityTypeKeys.key(entityType) != null) {
+                    && EntityTypeKeys.key(entityType) != null) {
                     entityTypes.add(entityType);
                 }
             }
             entityTypes.sort(Comparator.comparing(t -> String.valueOf(EntityTypeKeys.key(t))));
-            groups.add(new GroupData<>(mobCategory, false, Component.translatable("mob_category." + mobCategory.getName()), entityTypes));
+            groups.add(
+                new GroupData<>(
+                    mobCategory,
+                    false,
+                    Component.translatable("mob_category." + mobCategory.getName()),
+                    entityTypes));
         }
         return groups;
     }
 
     @Override
-    protected AbstractGroupedButtonListScreen<EntityTypeKeys.Category, Class<? extends Entity>>.RowPanel createRowPanel(Panel panel, Class<? extends Entity> value) {
+    protected AbstractGroupedButtonListScreen<EntityTypeKeys.Category, Class<? extends Entity>>.RowPanel createRowPanel(
+        Panel panel, Class<? extends Entity> value) {
         return new RowPanel(panel, value);
     }
 
-    private class RowPanel extends AbstractGroupedButtonListScreen<EntityTypeKeys.Category, Class<? extends Entity>>.RowPanel {
+    private class RowPanel
+        extends AbstractGroupedButtonListScreen<EntityTypeKeys.Category, Class<? extends Entity>>.RowPanel {
+
         private final TextField nameField;
         private final SimpleButton hideButton;
         private final SimpleButton createButton;
@@ -68,25 +80,46 @@ public class EntityIconSettingsScreen extends AbstractGroupedButtonListScreen<En
             this.resourceKey = Objects.requireNonNull(EntityTypeKeys.key(entityType));
             setHeight(18);
 
-            boolean hiddenState = FTBChunksClientConfig.ENTITY_ICON.get().getOrDefault(resourceKey, true);
-            hideButton = new ToggleableButton(this, hiddenState, Icons.ACCEPT, Icons.ACCEPT_GRAY, (hideButton, hidden) -> {
-                FTBChunksClientConfig.ENTITY_ICON.get().put(resourceKey, hidden);
-                FTBChunksClientConfig.saveNeeded();
-            });
+            boolean hiddenState = FTBChunksClientConfig.ENTITY_ICON.get()
+                .getOrDefault(resourceKey, true);
+            hideButton = new ToggleableButton(
+                this,
+                hiddenState,
+                Icons.ACCEPT,
+                Icons.ACCEPT_GRAY,
+                (hideButton, hidden) -> {
+                    FTBChunksClientConfig.ENTITY_ICON.get()
+                        .put(resourceKey, hidden);
+                    FTBChunksClientConfig.saveNeeded();
+                });
 
             Icon<?> btnIcon = EntityIconLoader.isDynamicTexture(value) ? Icons.BOOK_RED : Icons.BOOK;
             // upstream opens the icon slice editor here (a dev tool, not ported: it needs modern entity rendering)
             createButton = new SimpleButton(this, Component.empty(), btnIcon, (widget, button) -> {});
-            var entityIconSettings = EntityIconLoader.getSettings(value).orElseThrow();
+            var entityIconSettings = EntityIconLoader.getSettings(value)
+                .orElseThrow();
 
             nameField = new TextField(this) {
+
                 @Override
                 public void draw(GuiGraphics graphics, Theme theme, int x, int y, int w, int h) {
-                    graphics.pose().pushMatrix();
-                    graphics.pose().translate(x - 16, y - 2);
-                    graphics.pose().scale(0.75F, 0.75F);
-                    IconHelper.renderIcon(icon, graphics, 0, 0, entityIconSettings.widthHeight().width(), entityIconSettings.widthHeight().height());
-                    graphics.pose().popMatrix();
+                    graphics.pose()
+                        .pushMatrix();
+                    graphics.pose()
+                        .translate(x - 16, y - 2);
+                    graphics.pose()
+                        .scale(0.75F, 0.75F);
+                    IconHelper.renderIcon(
+                        icon,
+                        graphics,
+                        0,
+                        0,
+                        entityIconSettings.widthHeight()
+                            .width(),
+                        entityIconSettings.widthHeight()
+                            .height());
+                    graphics.pose()
+                        .popMatrix();
                     super.draw(graphics, theme, x, y, w, h);
                 }
 
@@ -94,7 +127,8 @@ public class EntityIconSettingsScreen extends AbstractGroupedButtonListScreen<En
                 public void addMouseOverText(TooltipList list) {
                     list.add(Component.literal(resourceKey));
                 }
-            }.setTrim().addFlags(Theme.SHADOW);
+            }.setTrim()
+                .addFlags(Theme.SHADOW);
         }
 
         @Override

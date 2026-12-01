@@ -1,24 +1,26 @@
 package dev.ftb.mods.ftbchunks.api;
 
-import dev.ftb.mods.ftblibrary.modern.resources.Identifiers;
-import net.minecraft.world.World;
-import dev.ftb.mods.ftbchunks.api.client.FTBChunksClientAPI;
-import dev.ftb.mods.ftblibrary.math.ChunkDimPos;
-import dev.ftb.mods.ftbteams.api.Team;
-import dev.ftb.mods.ftbteams.api.event.TeamManagerEvent;
-import net.minecraft.util.ResourceLocation;
-import dev.ftb.mods.ftblibrary.modern.resources.ResourceKey;
+import java.util.Objects;
+import java.util.Optional;
+
 import net.minecraft.entity.player.EntityPlayerMP;
-import dev.ftb.mods.ftblibrary.modern.world.level.ChunkPos;
-import dev.ftb.mods.ftblibrary.modern.world.level.Level;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.World;
+
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.UnknownNullability;
 import org.jspecify.annotations.Nullable;
 
-import java.util.Objects;
-import java.util.Optional;
+import dev.ftb.mods.ftbchunks.api.client.FTBChunksClientAPI;
+import dev.ftb.mods.ftblibrary.math.ChunkDimPos;
+import dev.ftb.mods.ftblibrary.modern.resources.Identifiers;
+import dev.ftb.mods.ftblibrary.modern.resources.ResourceKey;
+import dev.ftb.mods.ftblibrary.modern.world.level.ChunkPos;
+import dev.ftb.mods.ftblibrary.modern.world.level.Level;
+import dev.ftb.mods.ftbteams.api.Team;
 
 public class FTBChunksAPI {
+
     public static final String MOD_ID = "ftbchunks";
     public static final String MOD_NAME = "FTB Chunks";
 
@@ -73,6 +75,7 @@ public class FTBChunksAPI {
 
     /// Top-level FTB Chunks API. Retrieve an instance of this via [FTBChunksAPI#api()]
     public interface API {
+
         /// Check if the server-side manager is loaded. This will always be the case on the server once the FTB Teams
         /// manager object has been created ([TeamManagerEvent] event has been fired with a `CREATED` action), which
         /// happens when the server is starting up.

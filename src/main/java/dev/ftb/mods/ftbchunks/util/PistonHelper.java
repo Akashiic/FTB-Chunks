@@ -31,13 +31,13 @@ public class PistonHelper {
     /// 1.7.10 has no `PistonStructureResolver`: the caller (`BlockPistonBaseMixin`) lists the blocks the piston
     /// would push and destroy, the way vanilla's `tryExtend` walks them.
     ///
-    /// @param level     the level
+    /// @param level the level
     /// @param pistonPos position of the piston itself
-    /// @param toPush    positions of the blocks that would move
+    /// @param toPush positions of the blocks that would move
     /// @param toDestroy positions of the blocks that would be destroyed (dropped)
-    /// @param dx        push direction, x step
-    /// @param dy        push direction, y step
-    /// @param dz        push direction, z step
+    /// @param dx push direction, x step
+    /// @param dy push direction, y step
+    /// @param dz push direction, z step
     /// @return true if the piston should be prevented from moving, false to let it move
     public static boolean shouldPreventPistonMovement(World level, BlockPos pistonPos, List<BlockPos> toPush,
         List<BlockPos> toDestroy, int dx, int dy, int dz) {

@@ -6,6 +6,7 @@ import dev.ftb.mods.ftblibrary.modern.commands.CommandSourceStack;
 /// Represents a chunk which has been claimed. See [ClaimedChunkManager] for methods to retrieve instances of
 /// this class.
 public interface ClaimedChunk {
+
     /// Get the team data for the team which owns this claim.
     ///
     /// @return the owning team data
@@ -23,16 +24,18 @@ public interface ClaimedChunk {
 
     /// Get the time (milliseconds since epoch) at which force-loading for this chunk was requested.
     ///
-    ///     **IMPORTANT**: this does not guarantee that the chunk is actually currently being force-loaded
-    ///     by the server. That depends on the offline chunkloading settings, and whether the chunk owner is actually online.
-    ///     See [#isActuallyForceLoaded()] for a method to check that.
+    /// **IMPORTANT**: this does not guarantee that the chunk is actually currently being force-loaded
+    /// by the server. That depends on the offline chunkloading settings, and whether the chunk owner is actually
+    /// online.
+    /// See [#isActuallyForceLoaded()] for a method to check that.
     ///
-    ///     To request a chunk be force-loaded, use [ChunkTeamData#forceLoad(CommandSourceStack, ChunkDimPos, boolean)]
+    /// To request a chunk be force-loaded, use [ChunkTeamData#forceLoad(CommandSourceStack, ChunkDimPos, boolean)]
     ///
     /// @return the force-load time; 0 if the chunk is not currently force-loaded
     long getForceLoadedTime();
 
-    /// Convenience method to check if the chunk has force-loading enabled; equivalent to: `if (getForceLoadedTime() > 0)`
+    /// Convenience method to check if the chunk has force-loading enabled; equivalent to: `if (getForceLoadedTime() >
+    /// 0)`
     ///
     /// See the disclaimer in [#getForceLoadedTime()] for more information.
     ///

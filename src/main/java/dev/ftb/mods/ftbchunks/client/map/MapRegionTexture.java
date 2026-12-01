@@ -1,18 +1,21 @@
 package dev.ftb.mods.ftbchunks.client.map;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.util.ResourceLocation;
+
 import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.jspecify.annotations.Nullable;
+
 import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
 import dev.ftb.mods.ftbchunks.client.FTBChunksClient;
 import dev.ftb.mods.ftbchunks.client.gui.map.ChunkScreen;
 import dev.ftb.mods.ftbchunks.util.RetryTracker;
 import dev.ftb.mods.ftblibrary.client.util.ClientUtils;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.util.ResourceLocation;
-import org.jspecify.annotations.Nullable;
-import org.apache.logging.log4j.Logger;
 
 public class MapRegionTexture {
+
     private static final Logger LOGGER = LogManager.getLogger("FTB Chunks");
 
     private final MapRegion region;
@@ -30,7 +33,9 @@ public class MapRegionTexture {
     }
 
     private static ResourceLocation makeTextureId(MapRegion region) {
-        String id = region.dimension.dimension.identifier().toString().replace(':', '_');
+        String id = region.dimension.dimension.identifier()
+            .toString()
+            .replace(':', '_');
         return FTBChunksAPI.id(id + "/" + region.pos.x() + "_" + region.pos.z());
     }
 
@@ -58,8 +63,10 @@ public class MapRegionTexture {
 
         baking = true;
 
-        RenderMapImageTask task = new RenderMapImageTask(this.region, image ->
-                Minecraft.getMinecraft().func_152344_a(() -> upload(image)) // addScheduledTask
+        RenderMapImageTask task = new RenderMapImageTask(
+            this.region,
+            image -> Minecraft.getMinecraft()
+                .func_152344_a(() -> upload(image)) // addScheduledTask
         );
 
         FTBChunksClient.MAP_EXECUTOR.execute(() -> {
@@ -68,8 +75,12 @@ public class MapRegionTexture {
                 retryTracker.succeeded();
             } catch (Exception ex) {
                 retryTracker.failed();
-                LOGGER.error("Failed to bake map region texture for {} (attempt {}), retrying in {} ms",
-                        region, retryTracker.failureCount(), retryTracker.getDelay(), ex);
+                LOGGER.error(
+                    "Failed to bake map region texture for {} (attempt {}), retrying in {} ms",
+                    region,
+                    retryTracker.failureCount(),
+                    retryTracker.getDelay(),
+                    ex);
             } finally {
                 baking = false;
             }
@@ -80,14 +91,17 @@ public class MapRegionTexture {
         if (texture == null) {
             // First time - create texture (1.7.10: a GL texture of the image's size, pixels copied in below)
             texture = new DynamicTexture(image.getWidth(), image.getHeight());
-            Minecraft.getMinecraft().getTextureManager().loadTexture(textureID, this.texture);
+            Minecraft.getMinecraft()
+                .getTextureManager()
+                .loadTexture(textureID, this.texture);
         }
         // copy the pixels and upload them
         System.arraycopy(image.pixels(), 0, texture.getTextureData(), 0, image.pixels().length);
         texture.updateDynamicTexture();
         if (ClientUtils.getCurrentGuiAs(ChunkScreen.class) != null) {
             // make sure displayed claims get updated promptly in the chunk mgmt screen
-            FTBChunksClient.INSTANCE.getMinimapRenderer().requestTextureRefresh();
+            FTBChunksClient.INSTANCE.getMinimapRenderer()
+                .requestTextureRefresh();
         }
     }
 
@@ -98,7 +112,9 @@ public class MapRegionTexture {
 
         try {
             // deletes the GL texture too
-            Minecraft.getMinecraft().getTextureManager().deleteTexture(textureID);
+            Minecraft.getMinecraft()
+                .getTextureManager()
+                .deleteTexture(textureID);
             texture = null;
         } catch (Exception error) {
             LOGGER.error("Failed to release texture", error);

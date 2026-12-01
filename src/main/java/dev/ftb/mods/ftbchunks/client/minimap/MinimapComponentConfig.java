@@ -1,5 +1,9 @@
 package dev.ftb.mods.ftbchunks.client.minimap;
 
+import java.util.Map;
+
+import org.jspecify.annotations.Nullable;
+
 import dev.ftb.mods.ftbchunks.client.gui.MinimapInfoSortScreen;
 import dev.ftb.mods.ftblibrary.client.config.ConfigCallback;
 import dev.ftb.mods.ftblibrary.client.config.EditableConfigGroup;
@@ -9,11 +13,9 @@ import dev.ftb.mods.ftblibrary.client.gui.widget.Widget;
 import dev.ftb.mods.ftblibrary.config.value.Config;
 import dev.ftb.mods.ftblibrary.config.value.StringMapValue;
 import dev.ftb.mods.ftblibrary.modern.network.chat.Component;
-import org.jspecify.annotations.Nullable;
-
-import java.util.Map;
 
 public class MinimapComponentConfig extends StringMapValue {
+
     public MinimapComponentConfig(Config parent, String name, Map<String, String> def) {
         super(parent, name, def);
     }
@@ -24,6 +26,7 @@ public class MinimapComponentConfig extends StringMapValue {
     }
 
     public static class MinimapComponentConfigValue extends EditableConfigValue<Map<String, String>> {
+
         @Override
         public void onClicked(Widget clickedWidget, MouseButton button, ConfigCallback callback) {
             new MinimapInfoSortScreen().openGui();

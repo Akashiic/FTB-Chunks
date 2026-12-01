@@ -1,6 +1,12 @@
 package dev.ftb.mods.ftbchunks.data;
 
-import dev.ftb.mods.ftblibrary.modern.resources.Identifiers;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+
+import net.minecraft.entity.player.EntityPlayerMP;
+
 import de.marhali.json5.Json5Array;
 import de.marhali.json5.Json5Object;
 import dev.ftb.mods.ftbchunks.config.FTBChunksWorldConfig;
@@ -8,24 +14,20 @@ import dev.ftb.mods.ftblibrary.json5.Json5Ops;
 import dev.ftb.mods.ftblibrary.json5.Json5Util;
 import dev.ftb.mods.ftblibrary.math.ChunkDimPos;
 import dev.ftb.mods.ftblibrary.modern.core.registries.Registries;
-import net.minecraft.util.ResourceLocation;
+import dev.ftb.mods.ftblibrary.modern.resources.Identifiers;
 import dev.ftb.mods.ftblibrary.modern.resources.ResourceKey;
-import net.minecraft.entity.player.EntityPlayerMP;
 import dev.ftb.mods.ftblibrary.modern.world.level.ChunkPos;
 import dev.ftb.mods.ftblibrary.modern.world.level.Level;
 
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
-
 public class TeamMemberData {
+
     private int maxClaims;
     private int maxForceLoads;
     private boolean offlineForceLoader;
     private final Set<ChunkDimPos> originalClaims;
 
-    private TeamMemberData(int maxClaims, int maxForceLoads, boolean offlineForceLoader, Set<ChunkDimPos> originalClaims) {
+    private TeamMemberData(int maxClaims, int maxForceLoads, boolean offlineForceLoader,
+        Set<ChunkDimPos> originalClaims) {
         this.maxClaims = maxClaims;
         this.maxForceLoads = maxForceLoads;
         this.offlineForceLoader = offlineForceLoader;
@@ -33,25 +35,37 @@ public class TeamMemberData {
     }
 
     public static TeamMemberData defaultData() {
-        return new TeamMemberData(FTBChunksWorldConfig.MAX_CLAIMED_CHUNKS.get(), FTBChunksWorldConfig.MAX_FORCE_LOADED_CHUNKS.get(), false, new HashSet<>());
+        return new TeamMemberData(
+            FTBChunksWorldConfig.MAX_CLAIMED_CHUNKS.get(),
+            FTBChunksWorldConfig.MAX_FORCE_LOADED_CHUNKS.get(),
+            false,
+            new HashSet<>());
     }
 
     public static TeamMemberData fromJson(Json5Object json) {
-        int maxClaims = Json5Util.getInt(json, "max_claimed_chunks").orElse(FTBChunksWorldConfig.MAX_CLAIMED_CHUNKS.get());
-        int maxForced = Json5Util.getInt(json,"max_force_loaded_chunks").orElse(FTBChunksWorldConfig.MAX_FORCE_LOADED_CHUNKS.get());
-        boolean offline = Json5Util.getBoolean(json,"offline_force_loader").orElse(false);
-        Set<ChunkDimPos> orig = Json5Util.getJson5Object(json, "original_claims").map(TeamMemberData::readOriginalClaims).orElse(Set.of());
+        int maxClaims = Json5Util.getInt(json, "max_claimed_chunks")
+            .orElse(FTBChunksWorldConfig.MAX_CLAIMED_CHUNKS.get());
+        int maxForced = Json5Util.getInt(json, "max_force_loaded_chunks")
+            .orElse(FTBChunksWorldConfig.MAX_FORCE_LOADED_CHUNKS.get());
+        boolean offline = Json5Util.getBoolean(json, "offline_force_loader")
+            .orElse(false);
+        Set<ChunkDimPos> orig = Json5Util.getJson5Object(json, "original_claims")
+            .map(TeamMemberData::readOriginalClaims)
+            .orElse(Set.of());
 
         return new TeamMemberData(maxClaims, maxForced, offline, orig);
     }
 
     public static TeamMemberData fromPlayerData(EntityPlayerMP player, ChunkTeamDataImpl otherTeam) {
         return new TeamMemberData(
-                otherTeam.getMaxClaimChunks() + otherTeam.getExtraClaimChunks(),
-                otherTeam.getMaxForceLoadChunks() + otherTeam.getExtraForceLoadChunks(),
-                FTBChunksWorldConfig.canPlayerOfflineForceload(player),
-                new HashSet<>(otherTeam.getClaimedChunks().stream().map(ClaimedChunkImpl::getPos).toList())
-        );
+            otherTeam.getMaxClaimChunks() + otherTeam.getExtraClaimChunks(),
+            otherTeam.getMaxForceLoadChunks() + otherTeam.getExtraForceLoadChunks(),
+            FTBChunksWorldConfig.canPlayerOfflineForceload(player),
+            new HashSet<>(
+                otherTeam.getClaimedChunks()
+                    .stream()
+                    .map(ClaimedChunkImpl::getPos)
+                    .toList()));
     }
 
     public Json5Object toJson() {
@@ -71,8 +85,14 @@ public class TeamMemberData {
 
         Map<String, Json5Array> perDimensionTags = new HashMap<>();
         originalClaims.forEach(cdp -> {
-            Json5Array l = perDimensionTags.computeIfAbsent(cdp.dimension().identifier().toString(), ignored -> new Json5Array());
-            l.add(ChunkPos.CODEC.encodeStart(Json5Ops.INSTANCE, cdp.chunkPos()).getOrThrow());
+            Json5Array l = perDimensionTags.computeIfAbsent(
+                cdp.dimension()
+                    .identifier()
+                    .toString(),
+                ignored -> new Json5Array());
+            l.add(
+                ChunkPos.CODEC.encodeStart(Json5Ops.INSTANCE, cdp.chunkPos())
+                    .getOrThrow());
         });
         perDimensionTags.forEach(origTag::add);
 
@@ -81,19 +101,22 @@ public class TeamMemberData {
 
     private static Set<ChunkDimPos> readOriginalClaims(Json5Object tag) {
         Set<ChunkDimPos> res = new HashSet<>();
-        tag.asMap().forEach((dimStr, el) -> {
-            try {
-                ResourceKey<Level> dimKey = ResourceKey.create(Registries.DIMENSION, Identifiers.parse(dimStr));
-                Set<ChunkDimPos> cdpSet = new HashSet<>();
-                el.getAsJson5Array().forEach(member -> {
-                    ChunkPos cp = ChunkPos.CODEC.parse(Json5Ops.INSTANCE, member).getOrThrow();
-                    cdpSet.add(new ChunkDimPos(dimKey, cp));
-                });
-                res.addAll(cdpSet);
-            } catch (IllegalArgumentException e) {
-                e.printStackTrace();
-            }
-        });
+        tag.asMap()
+            .forEach((dimStr, el) -> {
+                try {
+                    ResourceKey<Level> dimKey = ResourceKey.create(Registries.DIMENSION, Identifiers.parse(dimStr));
+                    Set<ChunkDimPos> cdpSet = new HashSet<>();
+                    el.getAsJson5Array()
+                        .forEach(member -> {
+                            ChunkPos cp = ChunkPos.CODEC.parse(Json5Ops.INSTANCE, member)
+                                .getOrThrow();
+                            cdpSet.add(new ChunkDimPos(dimKey, cp));
+                        });
+                    res.addAll(cdpSet);
+                } catch (IllegalArgumentException e) {
+                    e.printStackTrace();
+                }
+            });
         return res;
     }
 

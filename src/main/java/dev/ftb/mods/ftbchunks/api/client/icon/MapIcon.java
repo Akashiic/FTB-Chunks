@@ -1,5 +1,8 @@
 package dev.ftb.mods.ftbchunks.api.client.icon;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.entity.player.EntityPlayer;
+
 import dev.ftb.mods.ftblibrary.client.gui.input.Key;
 import dev.ftb.mods.ftblibrary.client.gui.input.MouseButton;
 import dev.ftb.mods.ftblibrary.client.gui.widget.BaseScreen;
@@ -7,16 +10,15 @@ import dev.ftb.mods.ftblibrary.client.icon.IconHelper;
 import dev.ftb.mods.ftblibrary.icon.Color4I;
 import dev.ftb.mods.ftblibrary.icon.Icon;
 import dev.ftb.mods.ftblibrary.math.MathUtils;
-import dev.ftb.mods.ftblibrary.util.TooltipList;
 import dev.ftb.mods.ftblibrary.modern.ChatFormatting;
-import net.minecraft.client.Minecraft;
 import dev.ftb.mods.ftblibrary.modern.client.gui.GuiGraphics;
 import dev.ftb.mods.ftblibrary.modern.util.Mth;
-import net.minecraft.entity.player.EntityPlayer;
 import dev.ftb.mods.ftblibrary.modern.world.phys.Vec3;
+import dev.ftb.mods.ftblibrary.util.TooltipList;
 
 /// Represents an icon which can be drawn on the large map or minimap, typically a player, entity or waypoint.
 public interface MapIcon {
+
     /// Get this icon's position in the world
     /// @param partialTick tick delta (0..1f) since last full tick
     /// @return the icon's position
@@ -74,7 +76,9 @@ public interface MapIcon {
         EntityPlayer player = Minecraft.getMinecraft().thePlayer;
         if (player != null) {
             Vec3 pos = getPos(1F);
-            list.styledString(String.format("%,d m", Mth.ceil(MathUtils.dist(player.posX, player.posZ, pos.x, pos.z))), ChatFormatting.GRAY);
+            list.styledString(
+                String.format("%,d m", Mth.ceil(MathUtils.dist(player.posX, player.posZ, pos.x, pos.z))),
+                ChatFormatting.GRAY);
         }
     }
 
@@ -100,11 +104,13 @@ public interface MapIcon {
     /// @param h icon height
     /// @param outsideVisibleArea true if the icon is currently off the map's visible area
     /// @param iconAlpha the alpha factor (0..255) for the icon
-    void draw(MapType mapType, GuiGraphics graphics, int x, int y, int w, int h, boolean outsideVisibleArea, int iconAlpha);
+    void draw(MapType mapType, GuiGraphics graphics, int x, int y, int w, int h, boolean outsideVisibleArea,
+        int iconAlpha);
 
     /// A simple implementation of `MapIcon` with a static position and adjustable icon, which may be more convenient to
     /// use (or extend) than implementing the interface directly.
     class SimpleMapIcon implements MapIcon {
+
         protected final Vec3 pos;
         protected Icon<?> icon;
 
@@ -131,7 +137,8 @@ public interface MapIcon {
         }
 
         @Override
-        public void draw(MapType mapType, GuiGraphics graphics, int x, int y, int w, int h, boolean outsideVisibleArea, int iconAlpha) {
+        public void draw(MapType mapType, GuiGraphics graphics, int x, int y, int w, int h, boolean outsideVisibleArea,
+            int iconAlpha) {
             if (!icon.isEmpty()) {
                 IconHelper.renderIcon(icon, graphics, x, y, w, h);
             }

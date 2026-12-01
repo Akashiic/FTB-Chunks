@@ -1,43 +1,47 @@
 package dev.ftb.mods.ftbchunks.client.map;
 
 public interface ColorsFromRegion {
-	ColorsFromRegion FOLIAGE = new ColorsFromRegion() {
-		@Override
-		public int[] getColors(MapRegionData regionData) {
-			return regionData.foliage;
-		}
 
-		@Override
-		public String getName() {
-			return "foliage";
-		}
-	};
+    ColorsFromRegion FOLIAGE = new ColorsFromRegion() {
 
-	ColorsFromRegion GRASS = new ColorsFromRegion() {
-		@Override
-		public int[] getColors(MapRegionData regionData) {
-			return regionData.grass;
-		}
+        @Override
+        public int[] getColors(MapRegionData regionData) {
+            return regionData.foliage;
+        }
 
-		@Override
-		public String getName() {
-			return "grass";
-		}
-	};
+        @Override
+        public String getName() {
+            return "foliage";
+        }
+    };
 
-	ColorsFromRegion WATER = new ColorsFromRegion() {
-		@Override
-		public int[] getColors(MapRegionData regionData) {
-			return regionData.water;
-		}
+    ColorsFromRegion GRASS = new ColorsFromRegion() {
 
-		@Override
-		public String getName() {
-			return "water";
-		}
-	};
+        @Override
+        public int[] getColors(MapRegionData regionData) {
+            return regionData.grass;
+        }
 
-	int[] getColors(MapRegionData regionData);
+        @Override
+        public String getName() {
+            return "grass";
+        }
+    };
 
-	String getName();
+    ColorsFromRegion WATER = new ColorsFromRegion() {
+
+        @Override
+        public int[] getColors(MapRegionData regionData) {
+            return regionData.water;
+        }
+
+        @Override
+        public String getName() {
+            return "water";
+        }
+    };
+
+    int[] getColors(MapRegionData regionData);
+
+    String getName();
 }

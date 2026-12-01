@@ -48,8 +48,14 @@ public enum TerrainLayerRenderer implements MinimapLayerRenderer {
     }
 
     private void drawTerrain(MinimapRenderContext ctx) {
-        float offX = 0.5F + (float) ((MathUtils.mod(ctx.playerPos().x(), 16D) / 16D - 0.5D) / (double) FTBChunks.TILES);
-        float offZ = 0.5F + (float) ((MathUtils.mod(ctx.playerPos().z(), 16D) / 16D - 0.5D) / (double) FTBChunks.TILES);
+        float offX = 0.5F + (float) ((MathUtils.mod(
+            ctx.playerPos()
+                .x(),
+            16D) / 16D - 0.5D) / (double) FTBChunks.TILES);
+        float offZ = 0.5F + (float) ((MathUtils.mod(
+            ctx.playerPos()
+                .z(),
+            16D) / 16D - 0.5D) / (double) FTBChunks.TILES);
         float zws = 2F / (FTBChunks.TILES * ctx.zoom());
 
         float u0 = offX - zws;
@@ -60,7 +66,9 @@ public enum TerrainLayerRenderer implements MinimapLayerRenderer {
         int alpha = FTBChunksClientConfig.MINIMAP_ALPHA.get();
         int size = ctx.size();
 
-        Minecraft.getMinecraft().getTextureManager().bindTexture(MinimapRegionCutoutTexture.ID);
+        Minecraft.getMinecraft()
+            .getTextureManager()
+            .bindTexture(MinimapRegionCutoutTexture.ID);
         GL11.glEnable(GL11.GL_TEXTURE_2D);
         GL11.glEnable(GL11.GL_BLEND);
         OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, 1, 0);

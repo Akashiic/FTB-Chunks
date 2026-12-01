@@ -29,44 +29,45 @@ import dev.ftb.mods.ftblibrary.modern.world.level.Level;
 /// the biome).
 public class ChunkUpdateTask implements MapTask {
 
-	private static final int[] ALL_BLOCKS = Util.make(new int[256], array -> {
-		for (int i = 0; i < 256; i++) {
-			array[i] = i;
-		}
-	});
-	private static long debugLastTime = 0L;
-	@Nullable
-	private static Color4I waterColor;
+    private static final int[] ALL_BLOCKS = Util.make(new int[256], array -> {
+        for (int i = 0; i < 256; i++) {
+            array[i] = i;
+        }
+    });
+    private static long debugLastTime = 0L;
+    @Nullable
+    private static Color4I waterColor;
 
-	@Nullable
-	private MapManager manager;
-	private final World level;
-	private final Chunk chunkAccess;
-	private final ChunkPos chunkPos;
-	private final int[] blocksToUpdate;
+    @Nullable
+    private MapManager manager;
+    private final World level;
+    private final Chunk chunkAccess;
+    private final ChunkPos chunkPos;
+    private final int[] blocksToUpdate;
 
-	public ChunkUpdateTask(@Nullable MapManager manager, World level, Chunk chunkAccess, ChunkPos chunkPos) {
-		this(manager, level, chunkAccess, chunkPos, ALL_BLOCKS);
-	}
+    public ChunkUpdateTask(@Nullable MapManager manager, World level, Chunk chunkAccess, ChunkPos chunkPos) {
+        this(manager, level, chunkAccess, chunkPos, ALL_BLOCKS);
+    }
 
-	public ChunkUpdateTask(@Nullable MapManager manager, World level, Chunk chunkAccess, ChunkPos chunkPos, int[] blocksToUpdate) {
-		this.manager = manager;
-		this.level = level;
-		this.chunkAccess = chunkAccess;
-		this.chunkPos = chunkPos;
-		this.blocksToUpdate = blocksToUpdate;
-	}
+    public ChunkUpdateTask(@Nullable MapManager manager, World level, Chunk chunkAccess, ChunkPos chunkPos,
+        int[] blocksToUpdate) {
+        this.manager = manager;
+        this.level = level;
+        this.chunkAccess = chunkAccess;
+        this.chunkPos = chunkPos;
+        this.blocksToUpdate = blocksToUpdate;
+    }
 
-	public static void init() {
-		debugLastTime = 0L;
-		waterColor = null;
-	}
+    public static void init() {
+        debugLastTime = 0L;
+        waterColor = null;
+    }
 
-	public static long getDebugLastTime() {
-		return debugLastTime;
-	}
+    public static long getDebugLastTime() {
+        return debugLastTime;
+    }
 
-	private static int waterBaseColor() {
+    private static int waterBaseColor() {
 		Color4I c = waterColor;
 		if (c == null) {
 			BlockColor col = ColorMapLoader.getBlockColor(Blocks.water, 0);
@@ -76,118 +77,131 @@ public class ChunkUpdateTask implements MapTask {
 		return c.rgb() & 0xFFFFFF;
 	}
 
-	private static int multiply(int rgb, int tint) {
-		int r = ((rgb >> 16) & 0xFF) * ((tint >> 16) & 0xFF) / 255;
-		int g = ((rgb >> 8) & 0xFF) * ((tint >> 8) & 0xFF) / 255;
-		int b = (rgb & 0xFF) * (tint & 0xFF) / 255;
-		return (r << 16) | (g << 8) | b;
-	}
+    private static int multiply(int rgb, int tint) {
+        int r = ((rgb >> 16) & 0xFF) * ((tint >> 16) & 0xFF) / 255;
+        int g = ((rgb >> 8) & 0xFF) * ((tint >> 8) & 0xFF) / 255;
+        int b = (rgb & 0xFF) * (tint & 0xFF) / 255;
+        return (r << 16) | (g << 8) | b;
+    }
 
-	@Override
-	public void runMapTask() throws Exception {
-		if (manager == null) {
-			manager = MapManager.getInstance().orElse(null);
-		}
+    @Override
+    public void runMapTask() throws Exception {
+        if (manager == null) {
+            manager = MapManager.getInstance()
+                .orElse(null);
+        }
 
-		if (manager == null || manager.isInvalid() || !chunkAccess.isChunkLoaded) {
-			return;
-		}
+        if (manager == null || manager.isInvalid() || !chunkAccess.isChunkLoaded) {
+            return;
+        }
 
-		long startTime = System.nanoTime();
+        long startTime = System.nanoTime();
 
-		ResourceKey<Level> dimId = Level.dimension(level);
+        ResourceKey<Level> dimId = Level.dimension(level);
 
-		MapChunk mapChunk = manager.getDimension(dimId).getRegion(XZ.regionFromChunk(chunkPos)).getDataBlocking().getChunk(XZ.of(chunkPos));
-		MapRegionData data = mapChunk.getRegionData();
+        MapChunk mapChunk = manager.getDimension(dimId)
+            .getRegion(XZ.regionFromChunk(chunkPos))
+            .getDataBlocking()
+            .getChunk(XZ.of(chunkPos));
+        MapRegionData data = mapChunk.getRegionData();
 
-		int blockX = chunkPos.getMinBlockX();
-		int blockZ = chunkPos.getMinBlockZ();
-		int startY = Math.min(chunkAccess.getTopFilledSegment() + 16, level.getHeight() - 1);
-		MutableInt column = new MutableInt();
+        int blockX = chunkPos.getMinBlockX();
+        int blockZ = chunkPos.getMinBlockZ();
+        int startY = Math.min(chunkAccess.getTopFilledSegment() + 16, level.getHeight() - 1);
+        MutableInt column = new MutableInt();
 
-		boolean changed = false;
-		boolean versionChange = mapChunk.getVersion() != MapChunk.VERSION;
+        boolean changed = false;
+        boolean versionChange = mapChunk.getVersion() != MapChunk.VERSION;
 
-		if (versionChange) {
-			mapChunk.setVersion(MapChunk.VERSION);
-			changed = true;
-		}
+        if (versionChange) {
+            mapChunk.setVersion(MapChunk.VERSION);
+            changed = true;
+        }
 
-		for (int wi : blocksToUpdate) {
-			int wx = wi % 16;
-			int wz = wi / 16;
-			int x = blockX + wx;
-			int z = blockZ + wz;
-			column.setValue(level.provider.hasNoSky ? level.getActualHeight() - 1 : startY);
-			int waterY = Mth.clamp(HeightUtils.getHeight(level, chunkAccess, x, z, column), Short.MIN_VALUE, Short.MAX_VALUE);
-			int height = column.intValue();
+        for (int wi : blocksToUpdate) {
+            int wx = wi % 16;
+            int wz = wi / 16;
+            int x = blockX + wx;
+            int z = blockZ + wz;
+            column.setValue(level.provider.hasNoSky ? level.getActualHeight() - 1 : startY);
+            int waterY = Mth
+                .clamp(HeightUtils.getHeight(level, chunkAccess, x, z, column), Short.MIN_VALUE, Short.MAX_VALUE);
+            int height = column.intValue();
 
-			int ax = mapChunk.getPos().x() * 16 + wx;
-			int az = mapChunk.getPos().z() * 16 + wz;
-			int index = ax + az * 512;
+            int ax = mapChunk.getPos()
+                .x() * 16 + wx;
+            int az = mapChunk.getPos()
+                .z() * 16 + wz;
+            int index = ax + az * 512;
 
-			int waterLightAndBiome0 = data.waterLightAndBiome[index] & 0xFFFF;
-			int blockIndex0 = data.getBlockIndex(index);
-			int height0 = data.height[index]; // Get old height
+            int waterLightAndBiome0 = data.waterLightAndBiome[index] & 0xFFFF;
+            int blockIndex0 = data.getBlockIndex(index);
+            int height0 = data.height[index]; // Get old height
 
-			Block block;
-			int meta;
-			int lightY;
-			if (height == HeightUtils.UNKNOWN) {
-				block = Blocks.air;
-				meta = 0;
-				lightY = 0;
-			} else {
-				block = chunkAccess.getBlock(wx, height, wz);
-				meta = chunkAccess.getBlockMetadata(wx, height, wz);
-				lightY = waterY == HeightUtils.UNKNOWN ? height : waterY;
-			}
+            Block block;
+            int meta;
+            int lightY;
+            if (height == HeightUtils.UNKNOWN) {
+                block = Blocks.air;
+                meta = 0;
+                lightY = 0;
+            } else {
+                block = chunkAccess.getBlock(wx, height, wz);
+                meta = chunkAccess.getBlockMetadata(wx, height, wz);
+                lightY = waterY == HeightUtils.UNKNOWN ? height : waterY;
+            }
 
-			int waterLightAndBiome = (waterLightAndBiome0 & 0b111_11111111); // Clear water and light bits
-			waterLightAndBiome |= (waterY != HeightUtils.UNKNOWN) ? (1 << 15) : 0; // Water
-			// light of the block above the surface (a solid block's own block light is 0)
-			int light = height == HeightUtils.UNKNOWN ? 0 : chunkAccess.getSavedLightValue(EnumSkyBlock.Block, wx, Math.min(lightY + 1, level.getHeight() - 1), wz);
-			waterLightAndBiome |= (light & 15) << 11; // Light
+            int waterLightAndBiome = (waterLightAndBiome0 & 0b111_11111111); // Clear water and light bits
+            waterLightAndBiome |= (waterY != HeightUtils.UNKNOWN) ? (1 << 15) : 0; // Water
+            // light of the block above the surface (a solid block's own block light is 0)
+            int light = height == HeightUtils.UNKNOWN ? 0
+                : chunkAccess
+                    .getSavedLightValue(EnumSkyBlock.Block, wx, Math.min(lightY + 1, level.getHeight() - 1), wz);
+            waterLightAndBiome |= (light & 15) << 11; // Light
 
-			int blockIndex = manager.getBlockColorIndex(BlockKeys.of(block, meta));
+            int blockIndex = manager.getBlockColorIndex(BlockKeys.of(block, meta));
 
-			BiomeGenBase biome = chunkAccess.getBiomeGenForWorldCoords(wx, wz, level.getWorldChunkManager());
-			waterLightAndBiome &= 0b11111000_00000000; // Clear biome bits
-			waterLightAndBiome |= (manager.getBiomeColorIndex(biome) & 0b111_11111111); // Biome
+            BiomeGenBase biome = chunkAccess.getBiomeGenForWorldCoords(wx, wz, level.getWorldChunkManager());
+            waterLightAndBiome &= 0b11111000_00000000; // Clear biome bits
+            waterLightAndBiome |= (manager.getBiomeColorIndex(biome) & 0b111_11111111); // Biome
 
-			if (versionChange || height0 != height) {
-				data.height[index] = (short) height;
-				changed = true;
-			}
+            if (versionChange || height0 != height) {
+                data.height[index] = (short) height;
+                changed = true;
+            }
 
-			if (versionChange || waterLightAndBiome0 != waterLightAndBiome) {
-				data.waterLightAndBiome[index] = (short) waterLightAndBiome;
+            if (versionChange || waterLightAndBiome0 != waterLightAndBiome) {
+                data.waterLightAndBiome[index] = (short) waterLightAndBiome;
 
-				if (biome != null && (versionChange || (waterLightAndBiome0 & 0b111_11111111) != (waterLightAndBiome & 0b111_11111111))) {
-					int by = height == HeightUtils.UNKNOWN ? 64 : height;
-					data.foliage[index] = (data.foliage[index] & 0xFF000000) | (biome.getBiomeFoliageColor(x, by, z) & 0xFFFFFF);
-					data.grass[index] = (data.grass[index] & 0xFF000000) | (biome.getBiomeGrassColor(x, by, z) & 0xFFFFFF);
-					data.water[index] = (data.water[index] & 0xFF000000) | multiply(waterBaseColor(), biome.getWaterColorMultiplier() & 0xFFFFFF);
-				}
+                if (biome != null && (versionChange
+                    || (waterLightAndBiome0 & 0b111_11111111) != (waterLightAndBiome & 0b111_11111111))) {
+                    int by = height == HeightUtils.UNKNOWN ? 64 : height;
+                    data.foliage[index] = (data.foliage[index] & 0xFF000000)
+                        | (biome.getBiomeFoliageColor(x, by, z) & 0xFFFFFF);
+                    data.grass[index] = (data.grass[index] & 0xFF000000)
+                        | (biome.getBiomeGrassColor(x, by, z) & 0xFFFFFF);
+                    data.water[index] = (data.water[index] & 0xFF000000)
+                        | multiply(waterBaseColor(), biome.getWaterColorMultiplier() & 0xFFFFFF);
+                }
 
-				changed = true;
-			}
+                changed = true;
+            }
 
-			if (versionChange || blockIndex0 != blockIndex) {
-				data.setBlockIndex(index, blockIndex);
-				changed = true;
-			}
-		}
+            if (versionChange || blockIndex0 != blockIndex) {
+                data.setBlockIndex(index, blockIndex);
+                changed = true;
+            }
+        }
 
-		if (changed) {
-			mapChunk.forceUpdate();
-		}
+        if (changed) {
+            mapChunk.forceUpdate();
+        }
 
-		debugLastTime = System.nanoTime() - startTime;
-	}
+        debugLastTime = System.nanoTime() - startTime;
+    }
 
-	@Override
-	public String toString() {
-		return "ChunkUpdateTask@" + chunkPos;
-	}
+    @Override
+    public String toString() {
+        return "ChunkUpdateTask@" + chunkPos;
+    }
 }

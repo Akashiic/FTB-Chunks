@@ -1,5 +1,7 @@
 package dev.ftb.mods.ftbchunks.client.minimap.layers;
 
+import net.minecraft.entity.player.EntityPlayer;
+
 import dev.ftb.mods.ftbchunks.api.client.icon.MapType;
 import dev.ftb.mods.ftbchunks.api.client.minimap.MinimapLayerRenderer;
 import dev.ftb.mods.ftbchunks.api.client.minimap.MinimapRenderContext;
@@ -12,9 +14,9 @@ import dev.ftb.mods.ftblibrary.client.util.ClientUtils;
 import dev.ftb.mods.ftblibrary.icon.FaceIcon;
 import dev.ftb.mods.ftblibrary.modern.client.gui.GuiGraphics;
 import dev.ftb.mods.ftblibrary.modern.util.Mth;
-import net.minecraft.entity.player.EntityPlayer;
 
 public enum PlayerIconLayerRenderer implements MinimapLayerRenderer {
+
     INSTANCE;
 
     @Override
@@ -40,7 +42,7 @@ public enum PlayerIconLayerRenderer implements MinimapLayerRenderer {
             }
             poseStack.translate(-0.5f, -0.5f);
             new EntityMapIcon(player, FaceIcon.getFace(player.getGameProfile(), true))
-                    .draw(MapType.MINIMAP, graphics, 0, 0, 1, 1, false, 255);
+                .draw(MapType.MINIMAP, graphics, 0, 0, 1, 1, false, 255);
         }
 
         poseStack.popMatrix();

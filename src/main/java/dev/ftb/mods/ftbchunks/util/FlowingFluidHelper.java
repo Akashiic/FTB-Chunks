@@ -19,7 +19,7 @@ public class FlowingFluidHelper {
     /// (`func_149813_h`), so the mixin asks for each neighbour.
     ///
     /// @return true if the flow should be prevented (it crosses into a claim of another team without public
-    ///         "edit block" permission)
+    /// "edit block" permission)
     public static boolean shouldPreventFlow(World level, int fromX, int fromY, int fromZ, int toX, int toY, int toZ) {
         if (level.isRemote || !FTBChunksWorldConfig.FLOWING_FLUID_PROTECTION.get()
             || FTBChunksWorldConfig.DISABLE_PROTECTION.get()

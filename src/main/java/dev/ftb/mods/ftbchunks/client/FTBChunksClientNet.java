@@ -1,50 +1,61 @@
 package dev.ftb.mods.ftbchunks.client;
 
 import java.nio.ByteBuffer;
+import java.util.Collection;
+import java.util.Date;
+import java.util.UUID;
+
 import net.minecraft.block.Block;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.shader.Framebuffer;
+import net.minecraft.util.MovingObjectPosition;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.World;
+
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
-import dev.ftb.mods.ftbchunks.client.map.BlockKeys;
-import dev.ftb.mods.ftblibrary.modern.core.BlockPos;
-import dev.ftb.mods.ftblibrary.modern.server.ServerCompat;
 
-import net.minecraft.world.World;
 import dev.ftb.mods.ftbchunks.FTBChunks;
-import dev.ftb.mods.ftbchunks.client.map.*;
-import dev.ftb.mods.ftbchunks.client.map.color.ColorUtils;
+import dev.ftb.mods.ftbchunks.client.map.BlockKeys;
+import dev.ftb.mods.ftbchunks.client.map.ChunkUpdateTask;
+import dev.ftb.mods.ftbchunks.client.map.MapDimension;
+import dev.ftb.mods.ftbchunks.client.map.MapManager;
+import dev.ftb.mods.ftbchunks.client.map.RegionSyncKey;
+import dev.ftb.mods.ftbchunks.client.map.UpdateChunkFromServerTask;
+import dev.ftb.mods.ftbchunks.client.map.WaypointImpl;
+import dev.ftb.mods.ftbchunks.client.map.WaypointType;
 import dev.ftb.mods.ftbchunks.config.FTBChunksClientConfig;
 import dev.ftb.mods.ftbchunks.config.FTBChunksWorldConfig;
 import dev.ftb.mods.ftbchunks.data.ChunkSyncInfo;
 import dev.ftb.mods.ftbchunks.net.PartialPackets;
 import dev.ftb.mods.ftblibrary.client.util.ClientUtils;
-import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import dev.ftb.mods.ftblibrary.modern.ChatFormatting;
-import net.minecraft.client.Minecraft;
+import dev.ftb.mods.ftblibrary.modern.core.BlockPos;
 import dev.ftb.mods.ftblibrary.modern.core.GlobalPos;
 import dev.ftb.mods.ftblibrary.modern.network.chat.ClickEvent;
 import dev.ftb.mods.ftblibrary.modern.network.chat.Component;
 import dev.ftb.mods.ftblibrary.modern.network.chat.HoverEvent;
 import dev.ftb.mods.ftblibrary.modern.network.chat.Style;
-import net.minecraft.util.ResourceLocation;
 import dev.ftb.mods.ftblibrary.modern.resources.ResourceKey;
+import dev.ftb.mods.ftblibrary.modern.server.ServerCompat;
 import dev.ftb.mods.ftblibrary.modern.world.level.ChunkPos;
 import dev.ftb.mods.ftblibrary.modern.world.level.Level;
-import net.minecraft.util.MovingObjectPosition;
-
-import java.util.Collection;
-import java.util.Date;
-import java.util.UUID;
+import it.unimi.dsi.fastutil.longs.Long2IntMap;
 
 public class FTBChunksClientNet {
-    public static void handleSendChunkPacket(ResourceKey<Level> dimId, UUID teamId, Collection<ChunkSyncInfo> chunkSyncInfoList) {
-        MapManager.getInstance().ifPresent(manager -> {
-            MapDimension dimension = manager.getDimension(dimId);
-            Date now = new Date();
-            chunkSyncInfoList.forEach(chunkSyncInfo -> ClientTaskQueue.queue(new UpdateChunkFromServerTask(dimension, chunkSyncInfo, teamId, now)));
-        });
+
+    public static void handleSendChunkPacket(ResourceKey<Level> dimId, UUID teamId,
+        Collection<ChunkSyncInfo> chunkSyncInfoList) {
+        MapManager.getInstance()
+            .ifPresent(manager -> {
+                MapDimension dimension = manager.getDimension(dimId);
+                Date now = new Date();
+                chunkSyncInfoList.forEach(
+                    chunkSyncInfo -> ClientTaskQueue
+                        .queue(new UpdateChunkFromServerTask(dimension, chunkSyncInfo, teamId, now)));
+            });
     }
 
     public static void handleSyncRegionFromServer(RegionSyncKey key, int offset, int total, byte[] data) {
@@ -52,21 +63,24 @@ public class FTBChunksClientNet {
     }
 
     public static void handlePlayerDeathPacket(GlobalPos pos, int deathNumber) {
-        if (FTBChunksClientConfig.DEATH_WAYPOINTS.get() && FTBChunksWorldConfig.playerHasMapStage(ClientUtils.getClientPlayer())) {
-            MapManager.getInstance().ifPresent(manager -> {
-                MapDimension dimension = manager.getDimension(pos.dimension());
-                for (WaypointImpl w : dimension.getWaypointManager()) {
-                    if (w.isDeathpoint()) {
-                        w.setHidden(true);
-                        w.refreshIcon();
+        if (FTBChunksClientConfig.DEATH_WAYPOINTS.get()
+            && FTBChunksWorldConfig.playerHasMapStage(ClientUtils.getClientPlayer())) {
+            MapManager.getInstance()
+                .ifPresent(manager -> {
+                    MapDimension dimension = manager.getDimension(pos.dimension());
+                    for (WaypointImpl w : dimension.getWaypointManager()) {
+                        if (w.isDeathpoint()) {
+                            w.setHidden(true);
+                            w.refreshIcon();
+                        }
                     }
-                }
 
-                WaypointImpl deathPoint = new WaypointImpl(WaypointType.DEATH, dimension, pos.pos())
+                    WaypointImpl deathPoint = new WaypointImpl(WaypointType.DEATH, dimension, pos.pos())
                         .setName("Death #" + deathNumber)
                         .setColor(0xFF0000);
-                dimension.getWaypointManager().add(deathPoint);
-            });
+                    dimension.getWaypointManager()
+                        .add(deathPoint);
+                });
         }
     }
 
@@ -85,7 +99,9 @@ public class FTBChunksClientNet {
 
                 mc.func_152344_a(() -> {
                     MovingObjectPosition hitResult = mc.objectMouseOver;
-                    if (hitResult != null && hitResult.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK && mc.theWorld != null && mc.thePlayer != null) {
+                    if (hitResult != null && hitResult.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK
+                        && mc.theWorld != null
+                        && mc.thePlayer != null) {
                         Block block = mc.theWorld.getBlock(hitResult.blockX, hitResult.blockY, hitResult.blockZ);
                         int meta = mc.theWorld.getBlockMetadata(hitResult.blockX, hitResult.blockY, hitResult.blockZ);
                         ResourceLocation id = BlockKeys.of(block, meta);
@@ -94,11 +110,13 @@ public class FTBChunksClientNet {
                         int scale = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight).getScaleFactor();
                         int col = readFramePixel(mc, mc.displayWidth / 2 - 2 * scale, mc.displayHeight / 2 + 2 * scale);
                         String s = String.format("\"%s\": \"#%06X\"", id.getResourcePath(), col & 0xFFFFFF);
-                        ServerCompat.sendSystemMessage(mc.thePlayer, Component.literal(id.getResourceDomain() + " - " + s)
-                                .withStyle(Style.EMPTY.applyFormat(ChatFormatting.GOLD)
+                        ServerCompat.sendSystemMessage(
+                            mc.thePlayer,
+                            Component.literal(id.getResourceDomain() + " - " + s)
+                                .withStyle(
+                                    Style.EMPTY.applyFormat(ChatFormatting.GOLD)
                                         .withClickEvent(new ClickEvent.CopyToClipboard(s))
-                                        .withHoverEvent(new HoverEvent.ShowText(Component.literal("Click to copy")))
-                                ));
+                                        .withHoverEvent(new HoverEvent.ShowText(Component.literal("Click to copy")))));
                     }
                 });
             }, "Color getter").start();
@@ -120,17 +138,21 @@ public class FTBChunksClientNet {
     }
 
     public static void handleLoadedChunkViewPacket(ResourceKey<Level> dimension, Long2IntMap chunks) {
-        MapManager.getInstance().ifPresent(manager -> {
-            manager.getDimension(dimension).updateLoadedChunkView(chunks);
-            manager.updateAllRegions(false);
-        });
+        MapManager.getInstance()
+            .ifPresent(manager -> {
+                manager.getDimension(dimension)
+                    .updateLoadedChunkView(chunks);
+                manager.updateAllRegions(false);
+            });
     }
 
     public static void handleLoginDataPacket(UUID serverId) {
         FTBChunks.LOGGER.info("Loading FTB Chunks client data from world {}", serverId);
         MapManager.startUp(serverId);
-        FTBChunksClient.INSTANCE.getMinimapRenderer().requestTextureRefresh();
-        FTBChunksClient.INSTANCE.getRerenderTracker().clear();
+        FTBChunksClient.INSTANCE.getMinimapRenderer()
+            .requestTextureRefresh();
+        FTBChunksClient.INSTANCE.getRerenderTracker()
+            .clear();
         ChunkUpdateTask.init();
     }
 
@@ -139,8 +161,10 @@ public class FTBChunksClientNet {
 
     public static void handleChunkLoaded(int chunkX, int chunkZ) {
         World level = Minecraft.getMinecraft().theWorld;
-        if (level != null && level.getChunkProvider().chunkExists(chunkX, chunkZ)) {
-            FTBChunksClient.INSTANCE.getRerenderTracker().requestRerender(new ChunkPos(chunkX, chunkZ));
+        if (level != null && level.getChunkProvider()
+            .chunkExists(chunkX, chunkZ)) {
+            FTBChunksClient.INSTANCE.getRerenderTracker()
+                .requestRerender(new ChunkPos(chunkX, chunkZ));
         }
     }
 
@@ -149,6 +173,7 @@ public class FTBChunksClientNet {
     }
 
     public static void handleBlockChanged(int x, int y, int z) {
-        FTBChunksClient.INSTANCE.getRerenderTracker().requestRerender(new BlockPos(x, y, z));
+        FTBChunksClient.INSTANCE.getRerenderTracker()
+            .requestRerender(new BlockPos(x, y, z));
     }
 }

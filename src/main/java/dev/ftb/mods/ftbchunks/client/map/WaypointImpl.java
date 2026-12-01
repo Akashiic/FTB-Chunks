@@ -1,143 +1,148 @@
 package dev.ftb.mods.ftbchunks.client.map;
 
+import java.util.Objects;
+import java.util.Optional;
+
+import net.minecraft.entity.Entity;
+
+import org.jspecify.annotations.Nullable;
+
 import dev.ftb.mods.ftbchunks.api.client.icon.WaypointIcon;
 import dev.ftb.mods.ftbchunks.api.client.waypoint.Waypoint;
 import dev.ftb.mods.ftbchunks.client.mapicon.WaypointMapIcon;
 import dev.ftb.mods.ftbchunks.config.FTBChunksClientConfig;
 import dev.ftb.mods.ftblibrary.modern.core.BlockPos;
 import dev.ftb.mods.ftblibrary.modern.resources.ResourceKey;
-import net.minecraft.entity.Entity;
 import dev.ftb.mods.ftblibrary.modern.world.level.Level;
 import dev.ftb.mods.ftblibrary.modern.world.phys.Vec3;
-import org.jspecify.annotations.Nullable;
-
-import java.util.Objects;
-import java.util.Optional;
 
 public class WaypointImpl implements Waypoint {
-	private final MapDimension mapDimension;
-	private final BlockPos pos;
-	private final WaypointType type;
 
-	public double minimapDistance = 50000;
-	public double inWorldDistance = 0;
+    private final MapDimension mapDimension;
+    private final BlockPos pos;
+    private final WaypointType type;
 
-	private boolean hidden = false;
-	private String name = "";
-	private int color = 0xFFFFFF;
-	@Nullable
-	private WaypointMapIcon mapIcon;
-	private boolean isTransient;
+    public double minimapDistance = 50000;
+    public double inWorldDistance = 0;
 
-	public WaypointImpl(WaypointType type, MapDimension mapDimension, BlockPos pos) {
-		this.type = type;
-		this.mapDimension = mapDimension;
-		this.pos = pos;
-	}
+    private boolean hidden = false;
+    private String name = "";
+    private int color = 0xFFFFFF;
+    @Nullable
+    private WaypointMapIcon mapIcon;
+    private boolean isTransient;
 
-	public WaypointType getType() {
-		return type;
-	}
+    public WaypointImpl(WaypointType type, MapDimension mapDimension, BlockPos pos) {
+        this.type = type;
+        this.mapDimension = mapDimension;
+        this.pos = pos;
+    }
 
-	@Override
-	public boolean isDeathpoint() {
-		return type == WaypointType.DEATH;
-	}
+    public WaypointType getType() {
+        return type;
+    }
 
-	@Override
-	public ResourceKey<Level> getDimension() {
-		return mapDimension.dimension;
-	}
+    @Override
+    public boolean isDeathpoint() {
+        return type == WaypointType.DEATH;
+    }
 
-	@Override
-	public BlockPos getPos() {
-		return pos;
-	}
+    @Override
+    public ResourceKey<Level> getDimension() {
+        return mapDimension.dimension;
+    }
 
-	@Override
-	public boolean isHidden() {
-		return hidden;
-	}
+    @Override
+    public BlockPos getPos() {
+        return pos;
+    }
 
-	@Override
-	public WaypointImpl setHidden(boolean hidden) {
-		this.hidden = hidden;
-		mapDimension.markDirty();
-		return this;
-	}
+    @Override
+    public boolean isHidden() {
+        return hidden;
+    }
 
-	@Override
-	public String getName() {
-		return name;
-	}
+    @Override
+    public WaypointImpl setHidden(boolean hidden) {
+        this.hidden = hidden;
+        mapDimension.markDirty();
+        return this;
+    }
 
-	@Override
-	public WaypointImpl setName(String name) {
-		this.name = name;
-		mapDimension.markDirty();
-		return this;
-	}
+    @Override
+    public String getName() {
+        return name;
+    }
 
-	@Override
-	public int getColor() {
-		return color;
-	}
+    @Override
+    public WaypointImpl setName(String name) {
+        this.name = name;
+        mapDimension.markDirty();
+        return this;
+    }
 
-	@Override
-	public WaypointImpl setColor(int color) {
-		this.color = color;
-		mapDimension.markDirty();
-		return this;
-	}
+    @Override
+    public int getColor() {
+        return color;
+    }
 
-	@Override
-	public boolean isTransient() {
-		return isTransient;
-	}
+    @Override
+    public WaypointImpl setColor(int color) {
+        this.color = color;
+        mapDimension.markDirty();
+        return this;
+    }
 
-	@Override
-	public WaypointImpl setTransient(boolean isTransient) {
-		this.isTransient = isTransient;
-		return this;
-	}
+    @Override
+    public boolean isTransient() {
+        return isTransient;
+    }
 
-	@Override
-	public double getDistanceSq(Entity entity) {
-		return Vec3.position(entity).distanceToSqr(Vec3.atCenterOf(pos));
-	}
+    @Override
+    public WaypointImpl setTransient(boolean isTransient) {
+        this.isTransient = isTransient;
+        return this;
+    }
 
-	@Override
-	public Optional<WaypointIcon> getMapIcon() {
-		return Optional.ofNullable(mapIcon);
-	}
+    @Override
+    public double getDistanceSq(Entity entity) {
+        return Vec3.position(entity)
+            .distanceToSqr(Vec3.atCenterOf(pos));
+    }
 
-	public void refreshIcon() {
-		mapIcon = new WaypointMapIcon(this);
-	}
+    @Override
+    public Optional<WaypointIcon> getMapIcon() {
+        return Optional.ofNullable(mapIcon);
+    }
 
-	public double getDrawDistance(boolean isMinimap) {
-		// TODO allow draw distances to be configured per-waypoint
-		if (isMinimap) {
-			return minimapDistance;
-		} else {
-			return inWorldDistance == 0 ? FTBChunksClientConfig.WAYPOINT_MAX_DISTANCE.get() : inWorldDistance;
-		}
-	}
+    public void refreshIcon() {
+        mapIcon = new WaypointMapIcon(this);
+    }
 
-	public void removeFromManager() {
-		mapDimension.getWaypointManager().remove(this);
-	}
+    public double getDrawDistance(boolean isMinimap) {
+        // TODO allow draw distances to be configured per-waypoint
+        if (isMinimap) {
+            return minimapDistance;
+        } else {
+            return inWorldDistance == 0 ? FTBChunksClientConfig.WAYPOINT_MAX_DISTANCE.get() : inWorldDistance;
+        }
+    }
 
-	@Override
-	public boolean equals(Object o) {
-		if (this == o) return true;
-		if (o == null || getClass() != o.getClass()) return false;
-		WaypointImpl waypoint = (WaypointImpl) o;
-		return pos.equals(waypoint.pos) && mapDimension.dimension.equals(waypoint.mapDimension.dimension);
-	}
+    public void removeFromManager() {
+        mapDimension.getWaypointManager()
+            .remove(this);
+    }
 
-	@Override
-	public int hashCode() {
-		return Objects.hash(mapDimension.dimension, pos);
-	}
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        WaypointImpl waypoint = (WaypointImpl) o;
+        return pos.equals(waypoint.pos) && mapDimension.dimension.equals(waypoint.mapDimension.dimension);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(mapDimension.dimension, pos);
+    }
 }

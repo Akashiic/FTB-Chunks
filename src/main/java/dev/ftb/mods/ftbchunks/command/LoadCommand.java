@@ -1,7 +1,10 @@
 package dev.ftb.mods.ftbchunks.command;
 
+import static dev.ftb.mods.ftbchunks.command.FTBChunksCommands.*;
+
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+
 import dev.ftb.mods.ftbchunks.FTBChunks;
 import dev.ftb.mods.ftbchunks.api.ClaimResult;
 import dev.ftb.mods.ftblibrary.math.ChunkDimPos;
@@ -9,21 +12,12 @@ import dev.ftb.mods.ftblibrary.modern.commands.CommandSourceStack;
 import dev.ftb.mods.ftblibrary.modern.commands.Commands;
 import dev.ftb.mods.ftblibrary.modern.network.chat.Component;
 
-import static dev.ftb.mods.ftbchunks.command.FTBChunksCommands.*;
-
 public class LoadCommand {
+
     public static LiteralArgumentBuilder<CommandSourceStack> register() {
         return Commands.literal("load")
-                .executes(context -> load(
-                        context.getSource(),
-                        0)
-                )
-                .then(radiusArg()
-                        .executes(context -> load(
-                                context.getSource(),
-                                getRadiusArg(context))
-                        )
-                );
+            .executes(context -> load(context.getSource(), 0))
+            .then(radiusArg().executes(context -> load(context.getSource(), getRadiusArg(context))));
     }
 
     static int load(CommandSourceStack source, int r) throws CommandSyntaxException {
@@ -37,7 +31,11 @@ public class LoadCommand {
         });
 
         source.sendSuccess(() -> Component.translatable("ftbchunks.commands.force_loaded", success[0]), false);
-        FTBChunks.LOGGER.info("{} loaded {} chunks at {}", source.getTextName(), success[0], new ChunkDimPos(source.getPlayerOrException()));
+        FTBChunks.LOGGER.info(
+            "{} loaded {} chunks at {}",
+            source.getTextName(),
+            success[0],
+            new ChunkDimPos(source.getPlayerOrException()));
         return success[0];
     }
 }

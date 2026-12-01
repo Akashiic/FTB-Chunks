@@ -1,27 +1,36 @@
 package dev.ftb.mods.ftbchunks.client.map;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import dev.ftb.mods.ftbchunks.FTBChunks;
-import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
-import dev.ftb.mods.ftbchunks.api.client.waypoint.Waypoint;
-import dev.ftb.mods.ftbchunks.api.client.waypoint.WaypointManager;
-import dev.ftb.mods.ftbchunks.client.gui.WaypointEditorScreen;
-import dev.ftb.mods.ftblibrary.client.util.ClientUtils;
-import dev.ftb.mods.ftblibrary.modern.core.BlockPos;
-import net.minecraft.entity.player.EntityPlayer;
-
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.*;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
+import net.minecraft.entity.player.EntityPlayer;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+
+import dev.ftb.mods.ftbchunks.FTBChunks;
+import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
+import dev.ftb.mods.ftbchunks.api.client.waypoint.Waypoint;
+import dev.ftb.mods.ftbchunks.api.client.waypoint.WaypointManager;
+import dev.ftb.mods.ftbchunks.client.gui.WaypointEditorScreen;
+import dev.ftb.mods.ftblibrary.modern.core.BlockPos;
+
 public class WaypointManagerImpl implements Iterable<WaypointImpl>, WaypointManager {
+
     private static final String WAYPOINTS_FILE = "waypoints.json";
 
     private final Set<WaypointImpl> waypoints = new HashSet<>();
@@ -42,20 +51,38 @@ public class WaypointManagerImpl implements Iterable<WaypointImpl>, WaypointMana
                 JsonObject json = FTBChunks.GSON.fromJson(reader, JsonObject.class);
 
                 if (json.has("waypoints")) {
-                    for (JsonElement e : json.get("waypoints").getAsJsonArray()) {
+                    for (JsonElement e : json.get("waypoints")
+                        .getAsJsonArray()) {
                         JsonObject o = e.getAsJsonObject();
 
-                        WaypointType type = o.has("type") ? WaypointType.forId(o.get("type").getAsString()) : WaypointType.DEFAULT;
-                        WaypointImpl wp = new WaypointImpl(type, mapDimension, new BlockPos(o.get("x").getAsInt(), o.get("y").getAsInt(), o.get("z").getAsInt()))
-                                .setHidden(o.get("hidden").getAsBoolean())
-                                .setName(o.get("name").getAsString())
-                                .setColor(0xFFFFFF);
+                        WaypointType type = o.has("type") ? WaypointType.forId(
+                            o.get("type")
+                                .getAsString())
+                            : WaypointType.DEFAULT;
+                        WaypointImpl wp = new WaypointImpl(
+                            type,
+                            mapDimension,
+                            new BlockPos(
+                                o.get("x")
+                                    .getAsInt(),
+                                o.get("y")
+                                    .getAsInt(),
+                                o.get("z")
+                                    .getAsInt())).setHidden(
+                                        o.get("hidden")
+                                            .getAsBoolean())
+                                        .setName(
+                                            o.get("name")
+                                                .getAsString())
+                                        .setColor(0xFFFFFF);
 
                         if (o.has("color")) {
                             try {
-                                wp.setColor(Integer.decode(o.get("color").getAsString()));
-                            } catch (NumberFormatException ignored) {
-                            }
+                                wp.setColor(
+                                    Integer.decode(
+                                        o.get("color")
+                                            .getAsString()));
+                            } catch (NumberFormatException ignored) {}
                         }
 
                         manager.add(wp);
@@ -80,11 +107,23 @@ public class WaypointManagerImpl implements Iterable<WaypointImpl>, WaypointMana
                 JsonObject o = new JsonObject();
                 o.addProperty("hidden", w.isHidden());
                 o.addProperty("name", w.getName());
-                o.addProperty("x", w.getPos().getX());
-                o.addProperty("y", w.getPos().getY());
-                o.addProperty("z", w.getPos().getZ());
+                o.addProperty(
+                    "x",
+                    w.getPos()
+                        .getX());
+                o.addProperty(
+                    "y",
+                    w.getPos()
+                        .getY());
+                o.addProperty(
+                    "z",
+                    w.getPos()
+                        .getZ());
                 o.addProperty("color", String.format("#%06X", 0xFFFFFF & w.getColor()));
-                o.addProperty("type", w.getType().getId());
+                o.addProperty(
+                    "type",
+                    w.getType()
+                        .getId());
                 waypointArray.add(o);
             }
         }
@@ -103,7 +142,8 @@ public class WaypointManagerImpl implements Iterable<WaypointImpl>, WaypointMana
             }
             waypoint.refreshIcon();
             mapDimension.markDirty();
-            FTBChunksAPI.clientApi().requestMinimapIconRefresh();
+            FTBChunksAPI.clientApi()
+                .requestMinimapIconRefresh();
             WaypointEditorScreen.refreshIfOpen();
         }
     }
@@ -114,7 +154,8 @@ public class WaypointManagerImpl implements Iterable<WaypointImpl>, WaypointMana
                 deathpoints.remove(waypoint);
             }
             mapDimension.markDirty();
-            FTBChunksAPI.clientApi().requestMinimapIconRefresh();
+            FTBChunksAPI.clientApi()
+                .requestMinimapIconRefresh();
             WaypointEditorScreen.refreshIfOpen();
         }
     }
@@ -122,9 +163,13 @@ public class WaypointManagerImpl implements Iterable<WaypointImpl>, WaypointMana
     public boolean removeIf(Predicate<WaypointImpl> predicate) {
         if (waypoints.removeIf(predicate)) {
             deathpoints.clear();
-            deathpoints.addAll(waypoints.stream().filter(w -> w.getType() == WaypointType.DEATH).toList());
+            deathpoints.addAll(
+                waypoints.stream()
+                    .filter(w -> w.getType() == WaypointType.DEATH)
+                    .toList());
             mapDimension.markDirty();
-            FTBChunksAPI.clientApi().requestMinimapIconRefresh();
+            FTBChunksAPI.clientApi()
+                .requestMinimapIconRefresh();
             WaypointEditorScreen.refreshIfOpen();
             return true;
         }
@@ -159,7 +204,8 @@ public class WaypointManagerImpl implements Iterable<WaypointImpl>, WaypointMana
 
     @Override
     public Waypoint addTransientWaypointAt(BlockPos pos, String name) {
-        WaypointImpl waypoint = new WaypointImpl(WaypointType.DEFAULT, mapDimension, pos).setName(name).setTransient(true);
+        WaypointImpl waypoint = new WaypointImpl(WaypointType.DEFAULT, mapDimension, pos).setName(name)
+            .setTransient(true);
         add(waypoint);
         return waypoint;
     }
@@ -186,8 +232,8 @@ public class WaypointManagerImpl implements Iterable<WaypointImpl>, WaypointMana
 
     @Override
     public Optional<WaypointImpl> getNearestDeathpoint(EntityPlayer player) {
-        return deathpoints.isEmpty() ?
-                Optional.empty() :
-                deathpoints.stream().min(Comparator.comparingDouble(o -> o.getDistanceSq(player)));
+        return deathpoints.isEmpty() ? Optional.empty()
+            : deathpoints.stream()
+                .min(Comparator.comparingDouble(o -> o.getDistanceSq(player)));
     }
 }

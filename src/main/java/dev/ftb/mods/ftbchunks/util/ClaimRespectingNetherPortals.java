@@ -37,7 +37,8 @@ public class ClaimRespectingNetherPortals {
                 || cc == null && FTBChunksWorldConfig.NO_WILDERNESS.get()) {
                 // can't place a portal here; let the player through (if a safe spot is found) without a portal.
                 // FAILURE can't stop the teleport at this point on 1.7.10 (the player is already in the new
-                // dimension when the portal is made): it is told it failed and is left at the safe spot, like NO_PORTAL.
+                // dimension when the portal is made): it is told it failed and is left at the safe spot, like
+                // NO_PORTAL.
                 int maxY = destLevel.getActualHeight() - 1;
                 for (int r = 0; r <= 16; r++) {
                     for (int dx = -r; dx <= r; dx++) {
@@ -74,9 +75,7 @@ public class ClaimRespectingNetherPortals {
     private static boolean isSafeExitPos(WorldServer level, int x, int y, int z) {
         Material below = level.getBlock(x, y - 1, z)
             .getMaterial();
-        return below.isSolid() && below != Material.lava
-            && level.isAirBlock(x, y, z)
-            && level.isAirBlock(x, y + 1, z);
+        return below.isSolid() && below != Material.lava && level.isAirBlock(x, y, z) && level.isAirBlock(x, y + 1, z);
     }
 
     public enum PortalBehaviour {
@@ -101,6 +100,6 @@ public class ClaimRespectingNetherPortals {
     }
 
     /// @param type what to do
-    /// @param pos  where to put the entity when no portal is made (the block its feet are in), or null
+    /// @param pos where to put the entity when no portal is made (the block its feet are in), or null
     public record ClaimResult(PortalBehaviour type, @Nullable BlockPos pos) {}
 }

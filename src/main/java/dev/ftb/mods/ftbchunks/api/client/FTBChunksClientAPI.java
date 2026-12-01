@@ -1,14 +1,15 @@
 package dev.ftb.mods.ftbchunks.api.client;
 
+import java.util.List;
+import java.util.Optional;
+
 import dev.ftb.mods.ftbchunks.api.client.minimap.MinimapInfoComponent;
 import dev.ftb.mods.ftbchunks.api.client.waypoint.WaypointManager;
 import dev.ftb.mods.ftblibrary.modern.resources.ResourceKey;
 import dev.ftb.mods.ftblibrary.modern.world.level.Level;
 
-import java.util.List;
-import java.util.Optional;
-
 public interface FTBChunksClientAPI {
+
     /// Get the waypoint manager for the currently-displayed dimension, if possible.
     ///
     /// @return the current waypoint manager
@@ -20,7 +21,8 @@ public interface FTBChunksClientAPI {
     Optional<WaypointManager> getWaypointManager(ResourceKey<Level> dimension);
 
     /// Schedule an immediate (next tick) refresh of minimap icons. While minimap icons are periodically refreshed in
-    /// any case, this may be useful to call if you made a change that requires a quicker update (e.g. spawned one or more
+    /// any case, this may be useful to call if you made a change that requires a quicker update (e.g. spawned one or
+    /// more
     /// entities...)
     void requestMinimapIconRefresh();
 
@@ -37,7 +39,7 @@ public interface FTBChunksClientAPI {
 
     /// Enable or disable a specific minimap component for rendering under the minimap
     /// @param component the component to enable or disable to that shoul
-    /// @param enabled  the state to set the component to
+    /// @param enabled the state to set the component to
     void setMinimapComponentEnabled(MinimapInfoComponent component, boolean enabled);
 
     /// {@return an immutable list of all registered minimap components}

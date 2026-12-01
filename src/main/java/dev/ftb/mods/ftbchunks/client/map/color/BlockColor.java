@@ -10,9 +10,9 @@ import dev.ftb.mods.ftblibrary.modern.core.BlockPos;
 @FunctionalInterface
 public interface BlockColor {
 
-	Color4I getBlockColor(World level, BlockPos pos);
+    Color4I getBlockColor(World level, BlockPos pos);
 
-	default boolean isIgnored(World level, BlockPos pos, Block block, int meta) {
-		return false;
-	}
+    default boolean isIgnored(World level, BlockPos pos, Block block, int meta) {
+        return false;
+    }
 }

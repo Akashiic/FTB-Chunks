@@ -1,6 +1,15 @@
 package dev.ftb.mods.ftbchunks.client.gui;
 
-import dev.ftb.mods.ftblibrary.modern.resources.Identifiers;
+import static dev.ftb.mods.ftblibrary.util.TextComponentUtils.hotkeyTooltip;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+
+import net.minecraft.util.ResourceLocation;
+
+import org.jspecify.annotations.Nullable;
+
 import dev.ftb.mods.ftbchunks.client.map.MapManager;
 import dev.ftb.mods.ftblibrary.client.config.ConfigCallback;
 import dev.ftb.mods.ftblibrary.client.config.editable.EditableColor;
@@ -9,30 +18,32 @@ import dev.ftb.mods.ftblibrary.client.config.gui.EditStringConfigOverlay;
 import dev.ftb.mods.ftblibrary.client.gui.GuiHelper;
 import dev.ftb.mods.ftblibrary.client.gui.input.MouseButton;
 import dev.ftb.mods.ftblibrary.client.gui.theme.Theme;
-import dev.ftb.mods.ftblibrary.client.gui.widget.*;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Button;
+import dev.ftb.mods.ftblibrary.client.gui.widget.ColorSelectorPanel;
+import dev.ftb.mods.ftblibrary.client.gui.widget.ContextMenuItem;
+import dev.ftb.mods.ftblibrary.client.gui.widget.DropDownMenu;
+import dev.ftb.mods.ftblibrary.client.gui.widget.IntTextBox;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Panel;
+import dev.ftb.mods.ftblibrary.client.gui.widget.SimpleButton;
+import dev.ftb.mods.ftblibrary.client.gui.widget.SimpleTextButton;
+import dev.ftb.mods.ftblibrary.client.gui.widget.TextBox;
 import dev.ftb.mods.ftblibrary.client.icon.IconHelper;
 import dev.ftb.mods.ftblibrary.icon.Color4I;
 import dev.ftb.mods.ftblibrary.icon.Icon;
 import dev.ftb.mods.ftblibrary.icon.Icons;
-import dev.ftb.mods.ftblibrary.util.TextComponentUtils;
-import dev.ftb.mods.ftblibrary.util.TooltipList;
 import dev.ftb.mods.ftblibrary.modern.client.gui.GuiGraphics;
 import dev.ftb.mods.ftblibrary.modern.core.BlockPos;
 import dev.ftb.mods.ftblibrary.modern.core.GlobalPos;
 import dev.ftb.mods.ftblibrary.modern.core.registries.Registries;
 import dev.ftb.mods.ftblibrary.modern.network.chat.Component;
-import net.minecraft.util.ResourceLocation;
+import dev.ftb.mods.ftblibrary.modern.resources.Identifiers;
 import dev.ftb.mods.ftblibrary.modern.resources.ResourceKey;
 import dev.ftb.mods.ftblibrary.modern.world.level.Level;
-import org.jspecify.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.function.Consumer;
-
-import static dev.ftb.mods.ftblibrary.util.TextComponentUtils.hotkeyTooltip;
+import dev.ftb.mods.ftblibrary.util.TextComponentUtils;
+import dev.ftb.mods.ftblibrary.util.TooltipList;
 
 public class AddWaypointOverlay extends EditStringConfigOverlay<String> {
+
     private final ColorButton colorButton;
     private final TextBox dimension;
     private final IntTextBox x, y, z;
@@ -40,31 +51,39 @@ public class AddWaypointOverlay extends EditStringConfigOverlay<String> {
     private final Button dropDownButton;
     private final GlobalPosConfig pos;
 
-    public AddWaypointOverlay(Panel panel, Component title, GlobalPosConfig pos, EditableStringifiedConfig<String> config, EditableColor colorConfig, ConfigCallback callback) {
+    public AddWaypointOverlay(Panel panel, Component title, GlobalPosConfig pos,
+        EditableStringifiedConfig<String> config, EditableColor colorConfig, ConfigCallback callback) {
         super(panel, config, callback, title);
         this.pos = pos;
-        colorButton = new ColorButton(colorConfig.getValue(), (btn, mb) ->
-                ColorSelectorPanel.popupAtMouse(getGui(), colorConfig, accepted -> {
-                    if (accepted) {
-                        btn.setIcon(colorConfig.getValue());
-                    } else {
-                        colorConfig.setValue(((ColorButton) btn).getIcon());
-                    }
-                }));
+        colorButton = new ColorButton(
+            colorConfig.getValue(),
+            (btn, mb) -> ColorSelectorPanel.popupAtMouse(getGui(), colorConfig, accepted -> {
+                if (accepted) {
+                    btn.setIcon(colorConfig.getValue());
+                } else {
+                    colorConfig.setValue(((ColorButton) btn).getIcon());
+                }
+            }));
         this.dimension = new TextBox(this) {
+
             @Override
             public boolean allowInput() {
                 return false;
             }
         };
         List<ContextMenuItem> contextMenuItems = createDimContextItems(key -> {
-            dimension.setText(key.identifier().toString());
+            dimension.setText(
+                key.identifier()
+                    .toString());
             getGui().closeContextMenu();
         });
         this.dropDownButton = new SimpleButton(this, Component.empty(), Icons.DROPDOWN_OUT, (widget, mouseButton) -> {
             DropDownMenu dropDownMenu = getGui().openDropdownMenu(contextMenuItems);
-            dropDownMenu.setPos(dropDownMenu.getPosX() + 3 + (dimension.getX() - getMouseX()), dropDownMenu.getPosY() + 3 + (dimension.getY() + dimension.getHeight() - getMouseY()));
+            dropDownMenu.setPos(
+                dropDownMenu.getPosX() + 3 + (dimension.getX() - getMouseX()),
+                dropDownMenu.getPosY() + 3 + (dimension.getY() + dimension.getHeight() - getMouseY()));
         }) {
+
             @Override
             public void drawBackground(GuiGraphics graphics, Theme theme, int x, int y, int w, int h) {
                 theme.drawButton(graphics, x, y, w, h, getWidgetType());
@@ -80,17 +99,30 @@ public class AddWaypointOverlay extends EditStringConfigOverlay<String> {
         this.y.setLabel(Component.literal("Y"));
         this.z.setLabel(Component.literal("Z"));
 
-        this.dimension.setText(pos.getValue().dimension().identifier().toString());
-        this.x.setAmount(pos.getValue().pos().getX());
-        this.y.setAmount(pos.getValue().pos().getY());
-        this.z.setAmount(pos.getValue().pos().getZ());
+        this.dimension.setText(
+            pos.getValue()
+                .dimension()
+                .identifier()
+                .toString());
+        this.x.setAmount(
+            pos.getValue()
+                .pos()
+                .getX());
+        this.y.setAmount(
+            pos.getValue()
+                .pos()
+                .getY());
+        this.z.setAmount(
+            pos.getValue()
+                .pos()
+                .getZ());
 
         this.x.setMinMax(Integer.MIN_VALUE, Integer.MAX_VALUE);
         this.y.setMinMax(Integer.MIN_VALUE, Integer.MAX_VALUE);
         this.z.setMinMax(Integer.MIN_VALUE, Integer.MAX_VALUE);
 
-
         buttonAccept = new SimpleTextButton(this, Component.translatable("gui.accept"), Icons.ACCEPT) {
+
             @Override
             public void onClicked(MouseButton button) {
                 handleAccepted(button);
@@ -119,7 +151,8 @@ public class AddWaypointOverlay extends EditStringConfigOverlay<String> {
     }
 
     private boolean isNameValid() {
-        return !textBox.getText().isBlank();
+        return !textBox.getText()
+            .isBlank();
     }
 
     private void handleAccepted(MouseButton mouseButton) {
@@ -138,7 +171,12 @@ public class AddWaypointOverlay extends EditStringConfigOverlay<String> {
     private void updatePos() {
         ResourceLocation dimension = Identifiers.parse(this.dimension.getText());
         ResourceKey<Level> resourceKey = ResourceKey.create(Registries.DIMENSION, dimension);
-        if (x.getText().isBlank() || y.getText().isBlank() || z.getText().isBlank()) {
+        if (x.getText()
+            .isBlank()
+            || y.getText()
+                .isBlank()
+            || z.getText()
+                .isBlank()) {
             return;
         }
         BlockPos blockPos = new BlockPos(x.getIntValue(), y.getIntValue(), z.getIntValue());
@@ -163,7 +201,8 @@ public class AddWaypointOverlay extends EditStringConfigOverlay<String> {
     public void alignWidgets() {
         super.alignWidgets();
 
-        int widgetH = getGui().getTheme().getFontHeight() + 4;
+        int widgetH = getGui().getTheme()
+            .getFontHeight() + 4;
         textBox.setPos(2, widgetH + 6);
         textBox.setWidth(width - widgetH - 4 - 4);
         colorButton.setPosAndSize(width - widgetH - 4, widgetH + 6, widgetH + 1, widgetH + 1);
@@ -190,6 +229,7 @@ public class AddWaypointOverlay extends EditStringConfigOverlay<String> {
     }
 
     private class ColorButton extends SimpleButton {
+
         public ColorButton(Color4I icon, Callback c) {
             super(AddWaypointOverlay.this, Component.empty(), icon, c);
         }
@@ -208,9 +248,15 @@ public class AddWaypointOverlay extends EditStringConfigOverlay<String> {
 
     public static List<ContextMenuItem> createDimContextItems(Consumer<ResourceKey<Level>> onSelected) {
         List<ContextMenuItem> contextMenuItems = new ArrayList<>();
-        MapManager manager = MapManager.getInstance().orElseThrow();
-        manager.getDimensions().forEach((key, value) ->
-                contextMenuItems.add(new ContextMenuItem(TextComponentUtils.translatedDimension(key), Icon.empty(), (button) -> onSelected.accept(key))));
+        MapManager manager = MapManager.getInstance()
+            .orElseThrow();
+        manager.getDimensions()
+            .forEach(
+                (key, value) -> contextMenuItems.add(
+                    new ContextMenuItem(
+                        TextComponentUtils.translatedDimension(key),
+                        Icon.empty(),
+                        (button) -> onSelected.accept(key))));
         return contextMenuItems;
     }
 
@@ -228,6 +274,7 @@ public class AddWaypointOverlay extends EditStringConfigOverlay<String> {
     }
 
     public static class GlobalPosConfig extends EditableStringifiedConfig<GlobalPos> {
+
         @Override
         public boolean parse(@Nullable Consumer<GlobalPos> callback, String string) {
             return false;

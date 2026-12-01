@@ -3,5 +3,6 @@
   "mob_category.creature": "Creatures",
   "mob_category.ambient": "Ambient",
   "mob_category.water_creature": "Water Creatures",
-  "mob_category.misc": "Miscellaneous"
+  "mob_category.misc": "Miscellaneous",
+  "ftbchunks.event_cancelled": "Prevented by another mod"
 }

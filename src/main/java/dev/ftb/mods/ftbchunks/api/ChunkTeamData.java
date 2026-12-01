@@ -1,19 +1,21 @@
 package dev.ftb.mods.ftbchunks.api;
 
+import java.util.Collection;
+import java.util.UUID;
+
+import net.minecraft.entity.player.EntityPlayerMP;
+
 import dev.ftb.mods.ftblibrary.math.ChunkDimPos;
+import dev.ftb.mods.ftblibrary.modern.commands.CommandSourceStack;
 import dev.ftb.mods.ftbteams.api.Team;
 import dev.ftb.mods.ftbteams.api.TeamManager;
 import dev.ftb.mods.ftbteams.api.property.PrivacyProperty;
-import dev.ftb.mods.ftblibrary.modern.commands.CommandSourceStack;
-import net.minecraft.entity.player.EntityPlayerMP;
-
-import java.util.Collection;
-import java.util.UUID;
 
 /// Represents the FTB Chunks information regarding the [Team] (either player or party) which may own zero or
 /// more chunks on the server. Instances of this can be retrieved via [ClaimedChunkManager#getOrCreateData(Team)]
 /// or [ClaimedChunkManager#getOrCreateData(EntityPlayerMP)].
 public interface ChunkTeamData {
+
     /// Convenience method to get the manager instance.
     ///
     /// @return the claimed chunk manager
@@ -33,7 +35,8 @@ public interface ChunkTeamData {
     /// @return all the claimed chunks for this team
     Collection<? extends ClaimedChunk> getClaimedChunks();
 
-    /// Get an immutable collection of all the chunks this team currently has force-loading enabled for. Note that the chunks
+    /// Get an immutable collection of all the chunks this team currently has force-loading enabled for. Note that the
+    /// chunks
     /// are not necessarily force-loaded right now, depending on player online status and server offline force-loading
     /// settings; use [ClaimedChunk#isActuallyForceLoaded()] to verify this.
     ///
@@ -54,7 +57,8 @@ public interface ChunkTeamData {
     /// @param source the command source (player or console) unclaiming the chunk
     /// @param pos the combined dimension and chunk pos
     /// @param checkOnly true if just simulating the unclaim
-    /// @param adminOverride if true, command sources with admin level of game master or better can unclaim regardless of chunk ownership
+    /// @param adminOverride if true, command sources with admin level of game master or better can unclaim regardless
+    /// of chunk ownership
     ///
     /// @return the result of the attempt
     ClaimResult unclaim(CommandSourceStack source, ChunkDimPos pos, boolean checkOnly, boolean adminOverride);
@@ -75,7 +79,8 @@ public interface ChunkTeamData {
     /// @param source the command source (player or console) force-loading the chunk
     /// @param pos the combined dimension and chunk pos
     /// @param checkOnly true if just simulating the force-load
-    /// @param adminOverride if true, command sources with admin level of game master or better can force-load regardless of chunk ownership
+    /// @param adminOverride if true, command sources with admin level of game master or better can force-load
+    /// regardless of chunk ownership
     ///
     /// @return the result of the attempt
     ClaimResult forceLoad(CommandSourceStack source, ChunkDimPos pos, boolean checkOnly, boolean adminOverride);
@@ -96,7 +101,8 @@ public interface ChunkTeamData {
     /// @param source the command source (player or console) un-force-loading the chunk
     /// @param pos the combined dimension and chunk pos
     /// @param checkOnly true if just simulating the un-force-load
-    /// @param adminOverride if true, command sources with admin level of game master or better can un-force regardless of chunk ownership
+    /// @param adminOverride if true, command sources with admin level of game master or better can un-force regardless
+    /// of chunk ownership
     ///
     /// @return the un-force-load result
     ClaimResult unForceLoad(CommandSourceStack source, ChunkDimPos pos, boolean checkOnly, boolean adminOverride);
@@ -120,12 +126,15 @@ public interface ChunkTeamData {
 
     /// Check if the given player is allowed to use the given privacy property of this team. In general this will be
     /// true if:
-    ///   - the player is a member of the team
-    ///   - the player is an ally of the team, and the property has a value of [dev.ftb.mods.ftbteams.api.property.PrivacyMode#ALLIES] or [dev.ftb.mods.ftbteams.api.property.PrivacyMode#PUBLIC]
-    ///   - the property has a value of [dev.ftb.mods.ftbteams.api.property.PrivacyMode#PUBLIC]
+    /// - the player is a member of the team
+    /// - the player is an ally of the team, and the property has a value of
+    /// [dev.ftb.mods.ftbteams.api.property.PrivacyMode#ALLIES] or
+    /// [dev.ftb.mods.ftbteams.api.property.PrivacyMode#PUBLIC]
+    /// - the property has a value of [dev.ftb.mods.ftbteams.api.property.PrivacyMode#PUBLIC]
     ///
     /// @param player the player being checked
-    /// @param property the team property to check (see [FTBChunksProperties] for a list of team properties added by FTB Chunks)
+    /// @param property the team property to check (see [FTBChunksProperties] for a list of team properties added by FTB
+    /// Chunks)
     /// @return true if the player has permission to use the property
     boolean canPlayerUse(EntityPlayerMP player, PrivacyProperty property);
 

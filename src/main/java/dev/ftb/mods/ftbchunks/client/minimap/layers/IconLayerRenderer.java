@@ -10,13 +10,16 @@ import dev.ftb.mods.ftblibrary.modern.util.Mth;
 import dev.ftb.mods.ftblibrary.modern.world.phys.Vec3;
 
 public enum IconLayerRenderer implements MinimapLayerRenderer {
+
     INSTANCE;
 
     @Override
     public void extractLayer(GuiGraphics graphics, GuiGraphics.Pose poseStack, MinimapRenderContext ctx) {
         for (MapIcon icon : ctx.mapIcons()) {
             // map icons (waypoints, entities...)
-            Vec3 pos = icon.getPos(ctx.deltaTracker().getGameTimeDeltaPartialTick(false));
+            Vec3 pos = icon.getPos(
+                ctx.deltaTracker()
+                    .getGameTimeDeltaPartialTick(false));
             double distance = MathUtils.dist(ctx.playerPos().x, ctx.playerPos().z, pos.x, pos.z);
             float scaledDist = (float) (distance * ctx.scale() * ctx.zoom());
 

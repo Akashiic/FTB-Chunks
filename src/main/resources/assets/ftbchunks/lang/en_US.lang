@@ -353,3 +353,4 @@ sidebar_button.ftbchunks.claim_chunks=FTB Chunks: Claim Manager
 tag.item.ftbchunks.right_click_blacklist=Right Click Blacklist
 tag.item.ftbchunks.right_click_whitelist=Right Click Whitelist
 wilderness=Wilderness
+ftbchunks.event_cancelled=Prevented by another mod

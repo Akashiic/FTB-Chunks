@@ -1,34 +1,33 @@
 package dev.ftb.mods.ftbchunks;
 
-import dev.ftb.mods.ftblibrary.modern.commands.CommandSourceStack;
-import net.minecraft.world.World;
-import dev.ftb.mods.ftbchunks.api.ClaimResult;
-import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
-import dev.ftb.mods.ftbchunks.client.map.MapDimension;
-import dev.ftb.mods.ftbchunks.client.map.MapRegion;
-import dev.ftb.mods.ftbchunks.data.ClaimedChunkManagerImpl;
-import dev.ftb.mods.ftbchunks.net.LoadedChunkViewPacket;
-import dev.ftb.mods.ftbchunks.util.platform.ForceLoadHandler;
-import dev.ftb.mods.ftbchunks.util.platform.PlatformProtections;
-import dev.ftb.mods.ftblibrary.client.util.ClientUtils;
-import dev.ftb.mods.ftblibrary.math.ChunkDimPos;
-import dev.ftb.mods.ftblibrary.math.XZ;
-import dev.ftb.mods.ftbteams.api.Team;
-import dev.ftb.mods.ftblibrary.modern.resources.ResourceKey;
-import net.minecraft.entity.player.EntityPlayerMP;
-import dev.ftb.mods.ftblibrary.modern.world.level.ChunkPos;
-import dev.ftb.mods.ftblibrary.modern.world.level.Level;
-import org.jetbrains.annotations.UnknownNullability;
-import org.jspecify.annotations.Nullable;
-
 import java.util.Objects;
 import java.util.Optional;
 
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.world.World;
+
+import org.jetbrains.annotations.UnknownNullability;
+import org.jspecify.annotations.Nullable;
+
+import dev.ftb.mods.ftbchunks.api.ClaimResult;
+import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
+import dev.ftb.mods.ftbchunks.client.ClientChunkQueries;
+import dev.ftb.mods.ftbchunks.data.ClaimedChunkManagerImpl;
+import dev.ftb.mods.ftbchunks.util.platform.ForceLoadHandler;
+import dev.ftb.mods.ftbchunks.util.platform.PlatformProtections;
+import dev.ftb.mods.ftblibrary.math.ChunkDimPos;
+import dev.ftb.mods.ftblibrary.modern.commands.CommandSourceStack;
+import dev.ftb.mods.ftblibrary.modern.resources.ResourceKey;
+import dev.ftb.mods.ftblibrary.modern.world.level.ChunkPos;
+import dev.ftb.mods.ftblibrary.modern.world.level.Level;
+import dev.ftb.mods.ftbteams.api.Team;
+
 public enum FTBChunksAPIImpl implements FTBChunksAPI.API {
+
     INSTANCE;
 
-    private ForceLoadHandler forceLoadHandler = (_, _, _, _, _)
-            -> FTBChunks.LOGGER.warn("no force loaded handler has been set!");
+    private ForceLoadHandler forceLoadHandler = (_, _, _, _, _) -> FTBChunks.LOGGER
+        .warn("no force loaded handler has been set!");
     @Nullable
     private PlatformProtections platformProtections;
 
@@ -43,8 +42,10 @@ public enum FTBChunksAPIImpl implements FTBChunksAPI.API {
     }
 
     @Override
-    public ClaimResult claimAsPlayer(EntityPlayerMP player, ResourceKey<Level> dimension, ChunkPos pos, boolean checkOnly) {
-        return getManager().getOrCreateData(player).claim(CommandSourceStack.of(player), new ChunkDimPos(dimension, pos), checkOnly);
+    public ClaimResult claimAsPlayer(EntityPlayerMP player, ResourceKey<Level> dimension, ChunkPos pos,
+        boolean checkOnly) {
+        return getManager().getOrCreateData(player)
+            .claim(CommandSourceStack.of(player), new ChunkDimPos(dimension, pos), checkOnly);
     }
 
     @Override
@@ -55,14 +56,7 @@ public enum FTBChunksAPIImpl implements FTBChunksAPI.API {
     @Override
     public boolean isForceLoadingRequested(World level, ChunkPos pos) {
         if (level.isRemote) {
-            if (Level.dimension(level).equals(Level.dimension(ClientUtils.getClientLevel()))) {
-                return MapDimension.getCurrent().map(dim -> {
-                    MapRegion mapRegion = dim.getRegions().get(XZ.regionFromChunk(pos));
-                    int l = dim.getLoadedView(mapRegion, pos.x() & 0x1f, pos.z() & 0x1f);
-                    return l == LoadedChunkViewPacket.FORCE_LOADED;
-                }).orElse(false);
-            }
-            return false;
+            return ClientChunkQueries.isForceLoadingRequested(level, pos);
         } else {
             return isManagerLoaded() && getManager().isChunkForceLoaded(new ChunkDimPos(Level.dimension(level), pos));
         }
@@ -71,13 +65,15 @@ public enum FTBChunksAPIImpl implements FTBChunksAPI.API {
     @Override
     public Optional<Team> getOwningTeam(World level, @UnknownNullability ChunkPos pos) {
         if (level.isRemote) {
-            if (Level.dimension(level).equals(Level.dimension(ClientUtils.getClientLevel()))) {
-                return MapDimension.getCurrent().map(dim -> dim.getOwningTeam(pos));
-            }
-            return Optional.empty();
+            return ClientChunkQueries.getOwningTeam(level, pos);
         } else {
-            var cc = FTBChunksAPI.api().getManager().getChunk(new ChunkDimPos(Level.dimension(level), pos));
-            return cc == null ? Optional.empty() : Optional.of(cc.getTeamData().getTeam());
+            var cc = FTBChunksAPI.api()
+                .getManager()
+                .getChunk(new ChunkDimPos(Level.dimension(level), pos));
+            return cc == null ? Optional.empty()
+                : Optional.of(
+                    cc.getTeamData()
+                        .getTeam());
         }
     }
 

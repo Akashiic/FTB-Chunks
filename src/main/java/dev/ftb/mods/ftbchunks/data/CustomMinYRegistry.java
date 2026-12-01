@@ -1,19 +1,20 @@
 package dev.ftb.mods.ftbchunks.data;
 
-import net.minecraft.world.World;
-import dev.ftb.mods.ftbchunks.api.LevelMinYCalculator;
-import dev.ftb.mods.ftblibrary.modern.core.BlockPos;
-import dev.ftb.mods.ftblibrary.modern.world.level.Level;
-
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.concurrent.CopyOnWriteArrayList;
 
+import net.minecraft.world.World;
+
+import dev.ftb.mods.ftbchunks.api.LevelMinYCalculator;
+import dev.ftb.mods.ftblibrary.modern.core.BlockPos;
+
 public class CustomMinYRegistry {
+
     private static final CustomMinYRegistry serverInstance = new CustomMinYRegistry();
     private static final CustomMinYRegistry clientInstance = new CustomMinYRegistry();
 
-    private final List<LevelMinYCalculator> calculators = new CopyOnWriteArrayList<>();  // needs to be threadsafe
+    private final List<LevelMinYCalculator> calculators = new CopyOnWriteArrayList<>(); // needs to be threadsafe
 
     public static CustomMinYRegistry getInstance(boolean isClientSide) {
         return isClientSide ? clientInstance : serverInstance;

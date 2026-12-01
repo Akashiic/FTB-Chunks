@@ -1,10 +1,10 @@
 package dev.ftb.mods.ftbchunks.api.event;
 
-import dev.ftb.mods.ftbchunks.api.LevelMinYCalculator;
-
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
+
+import dev.ftb.mods.ftbchunks.api.LevelMinYCalculator;
 
 /// This event is fired (on both client and server) during the mod setup phase. It can be used to define custom minimum
 /// Y-levels for particular areas in particular levels. The intended use is to conceal certain areas from being mapped,
@@ -19,7 +19,9 @@ import java.util.function.Consumer;
 /// * `FTBChunksEvents.CUSTOM_MIN_Y` (Fabric)
 @FunctionalInterface
 public interface CustomMinYEvent extends Consumer<CustomMinYEvent.Data> {
+
     record Data(List<LevelMinYCalculator> list) {
+
         public void register(LevelMinYCalculator calculator) {
             list.add(calculator);
         }

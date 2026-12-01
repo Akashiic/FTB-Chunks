@@ -1,12 +1,13 @@
 package dev.ftb.mods.ftbchunks.client;
 
+import java.util.ArrayDeque;
+
 import dev.ftb.mods.ftbchunks.FTBChunks;
 import dev.ftb.mods.ftbchunks.client.map.MapTask;
 import dev.ftb.mods.ftbchunks.config.FTBChunksClientConfig;
 
-import java.util.ArrayDeque;
-
 public class ClientTaskQueue {
+
     private static final ArrayDeque<MapTask> taskQueue = new ArrayDeque<>();
 
     public static void queue(MapTask task) {

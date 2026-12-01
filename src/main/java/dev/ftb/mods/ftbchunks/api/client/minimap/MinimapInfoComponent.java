@@ -1,24 +1,28 @@
 package dev.ftb.mods.ftbchunks.api.client.minimap;
 
-import dev.ftb.mods.ftbchunks.config.FTBChunksClientConfig;
+import java.util.Set;
+
 import net.minecraft.client.Minecraft;
+import net.minecraft.util.ResourceLocation;
+
+import dev.ftb.mods.ftbchunks.config.FTBChunksClientConfig;
 import dev.ftb.mods.ftblibrary.modern.client.gui.Font;
 import dev.ftb.mods.ftblibrary.modern.client.gui.GuiGraphics;
 import dev.ftb.mods.ftblibrary.modern.network.chat.Component;
-import net.minecraft.util.ResourceLocation;
-
-import java.util.Set;
 
 /// An entry point for developers to create custom minimap info components.
 ///
-/// Instances of this can be registered via [dev.ftb.mods.ftbchunks.api.client.FTBChunksClientAPI#registerMinimapComponent(dev.ftb.mods.ftbchunks.api.client.minimap.MinimapInfoComponent)]
+/// Instances of this can be registered via
+/// [dev.ftb.mods.ftbchunks.api.client.FTBChunksClientAPI#registerMinimapComponent(dev.ftb.mods.ftbchunks.api.client.minimap.MinimapInfoComponent)]
 public interface MinimapInfoComponent {
+
     /// The ID of this component.
     ResourceLocation id();
 
     /// Render your component here, the [com.mojang.blaze3d.vertex.PoseStack] will already be scaled and
     /// translated to the correct position (centered by default). We do not provide an X and Y position as
-    /// 0, 0 is the center of the correct location. Use 0, 0 as the center of the component and [#height(MinimapComponentContext)]
+    /// 0, 0 is the center of the correct location. Use 0, 0 as the center of the component and
+    /// [#height(MinimapComponentContext)]
     /// to allocate the correct height for the component.
     ///
     /// @param context The minimap context
@@ -33,7 +37,8 @@ public interface MinimapInfoComponent {
         return Set.of();
     }
 
-    /// The height of the component is used to allocate the correct space for the component. Failure to return the correct
+    /// The height of the component is used to allocate the correct space for the component. Failure to return the
+    /// correct
     /// height will result in the component overlapping with other components.
     ///
     /// @param context The minimap context
@@ -49,7 +54,8 @@ public interface MinimapInfoComponent {
 
     /// Helper method to compute the height of a text component whilst taking into account the font scale
     default int computeLineHeight(Minecraft minecraft, int lines) {
-        final float fontScale = FTBChunksClientConfig.MINIMAP_FONT_SCALE.get().floatValue();
+        final float fontScale = FTBChunksClientConfig.MINIMAP_FONT_SCALE.get()
+            .floatValue();
         return (int) ((minecraft.fontRenderer.FONT_HEIGHT + 1) * lines * fontScale);
     }
 
@@ -76,12 +82,14 @@ public interface MinimapInfoComponent {
 
     /// @return display name render in the Minimap Info Settings GUI
     default Component displayName() {
-        return Component.translatable("minimap.info." + id().getResourceDomain() + "." + id().getResourcePath() + ".title");
+        return Component
+            .translatable("minimap.info." + id().getResourceDomain() + "." + id().getResourcePath() + ".title");
     }
 
     /// @return hover texted displayed render in the Minimap Info Settings GUI
     default Component description() {
-        return Component.translatable("minimap.info." + id().getResourceDomain() + "." + id().getResourcePath() + ".description");
+        return Component
+            .translatable("minimap.info." + id().getResourceDomain() + "." + id().getResourcePath() + ".description");
     }
 
     /// @return whether label prefixes should be included on info text lines

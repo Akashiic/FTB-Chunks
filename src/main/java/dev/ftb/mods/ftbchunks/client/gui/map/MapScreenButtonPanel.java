@@ -1,8 +1,9 @@
 package dev.ftb.mods.ftbchunks.client.gui.map;
 
-import dev.ftb.mods.ftblibrary.client.util.ClientPermissions;
+import java.util.List;
+
 import net.minecraft.client.gui.GuiScreen;
-import dev.ftb.mods.ftblibrary.modern.client.InputConstants;
+
 import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
 import dev.ftb.mods.ftbchunks.client.FTBChunksKeyMappings;
 import dev.ftb.mods.ftbchunks.client.gui.AddWaypointOverlay;
@@ -15,25 +16,29 @@ import dev.ftb.mods.ftblibrary.client.gui.input.Key;
 import dev.ftb.mods.ftblibrary.client.gui.input.MouseButton;
 import dev.ftb.mods.ftblibrary.client.gui.screens.KeyReferenceScreen;
 import dev.ftb.mods.ftblibrary.client.gui.theme.Theme;
-import dev.ftb.mods.ftblibrary.client.gui.widget.*;
-import dev.ftb.mods.ftblibrary.client.util.ClientUtils;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Button;
+import dev.ftb.mods.ftblibrary.client.gui.widget.ContextMenuItem;
+import dev.ftb.mods.ftblibrary.client.gui.widget.DropDownMenu;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Panel;
+import dev.ftb.mods.ftblibrary.client.gui.widget.SimpleButton;
+import dev.ftb.mods.ftblibrary.client.gui.widget.SimpleTextButton;
+import dev.ftb.mods.ftblibrary.client.util.ClientPermissions;
 import dev.ftb.mods.ftblibrary.config.manager.ConfigManagerClient;
 import dev.ftb.mods.ftblibrary.icon.Color4I;
 import dev.ftb.mods.ftblibrary.icon.Icon;
 import dev.ftb.mods.ftblibrary.icon.Icons;
+import dev.ftb.mods.ftblibrary.modern.ChatFormatting;
+import dev.ftb.mods.ftblibrary.modern.client.InputConstants;
+import dev.ftb.mods.ftblibrary.modern.client.gui.GuiGraphics;
+import dev.ftb.mods.ftblibrary.modern.network.chat.Component;
+import dev.ftb.mods.ftblibrary.modern.server.permissions.Permissions;
 import dev.ftb.mods.ftblibrary.util.TextComponentUtils;
 import dev.ftb.mods.ftblibrary.util.TooltipList;
 import dev.ftb.mods.ftbteams.api.FTBTeamsAPI;
 import dev.ftb.mods.ftbteams.api.client.ClientTeamManager;
-import dev.ftb.mods.ftblibrary.modern.ChatFormatting;
-import net.minecraft.client.Minecraft;
-import dev.ftb.mods.ftblibrary.modern.client.gui.GuiGraphics;
-import dev.ftb.mods.ftblibrary.modern.network.chat.Component;
-import dev.ftb.mods.ftblibrary.modern.server.permissions.Permissions;
-
-import java.util.List;
 
 class MapScreenButtonPanel extends Panel {
+
     private static final Icon<?> MINIMAP_INFO = Icon.getIcon(FTBChunksAPI.id("textures/minimap_info.png"));
 
     private final LargeMapScreen largeMapScreen;
@@ -52,17 +57,28 @@ class MapScreenButtonPanel extends Panel {
 
         this.largeMapScreen = largeMapScreen;
 
-        claimChunksButton = new SimpleTooltipButton(this, Component.translatable("ftbchunks.gui.claimed_chunks"), Icons.MAP,
-                (_, _) -> ChunkScreen.openChunkScreen(),
-                TextComponentUtils.hotkeyTooltip("C"));
+        claimChunksButton = new SimpleTooltipButton(
+            this,
+            Component.translatable("ftbchunks.gui.claimed_chunks"),
+            Icons.MAP,
+            (_, _) -> ChunkScreen.openChunkScreen(),
+            TextComponentUtils.hotkeyTooltip("C"));
 
         Component tooltip = Component.literal("[")
-                .append(FTBChunksKeyMappings.WAYPOINT_MANAGER_KEY.getTranslatedKeyMessage())
-                .append(Component.literal("]")).withStyle(ChatFormatting.GRAY);
-        waypointManagerButton = new SimpleTooltipButton(this, Component.translatable("ftbchunks.gui.waypoints"), Icons.COMPASS,
-                (_, _) -> new WaypointEditorScreen().openGui(), tooltip);
-        infoButton = new SimpleButton(this, Component.translatable("ftbchunks.gui.large_map_info"), Icons.KEYBOARD,
-                (_, _) -> new MapKeyReferenceScreen().openGui());
+            .append(FTBChunksKeyMappings.WAYPOINT_MANAGER_KEY.getTranslatedKeyMessage())
+            .append(Component.literal("]"))
+            .withStyle(ChatFormatting.GRAY);
+        waypointManagerButton = new SimpleTooltipButton(
+            this,
+            Component.translatable("ftbchunks.gui.waypoints"),
+            Icons.COMPASS,
+            (_, _) -> new WaypointEditorScreen().openGui(),
+            tooltip);
+        infoButton = new SimpleButton(
+            this,
+            Component.translatable("ftbchunks.gui.large_map_info"),
+            Icons.KEYBOARD,
+            (_, _) -> new MapKeyReferenceScreen().openGui());
 
         clearDeathpointsButton = new ClearDeathPointButton(this);
 
@@ -71,33 +87,54 @@ class MapScreenButtonPanel extends Panel {
             DropDownMenu dropDownMenu = getGui().openDropdownMenu(dimItems);
             dropDownMenu.setPos(width + 2, b.getY());
         }) {
+
             @Override
             public void addMouseOverText(TooltipList list) {
                 list.add(Component.translatable("ftbchunks.gui.label.dimension"));
-                list.add(TextComponentUtils.translatedDimension(largeMapScreen.dimension.dimension).copy().withStyle(ChatFormatting.GRAY));
+                list.add(
+                    TextComponentUtils.translatedDimension(largeMapScreen.dimension.dimension)
+                        .copy()
+                        .withStyle(ChatFormatting.GRAY));
             }
         };
 
-        infoSortScreen = new SimpleTooltipButton(this, Component.translatable("ftbchunks.gui.sort_minimap_info"), MINIMAP_INFO,
-                (_, _) -> new MinimapInfoSortScreen().openGui(), tooltip);
+        infoSortScreen = new SimpleTooltipButton(
+            this,
+            Component.translatable("ftbchunks.gui.sort_minimap_info"),
+            MINIMAP_INFO,
+            (_, _) -> new MinimapInfoSortScreen().openGui(),
+            tooltip);
 
-        ClientTeamManager teamMgr = FTBTeamsAPI.api().getClientManager();
-        teamPropsButton = SimpleTextButton.create(this, Component.translatable("ftbteamsconfig"),
-                Icons.SETTINGS.withTint(Color4I.rgb(0x40FFFF)),
-                _ -> teamMgr.openTeamPropertiesEditor(_ -> largeMapScreen.openGui()),
-                Component.translatable(teamMgr.selfTeam().getTypeTranslationKey()).withStyle(ChatFormatting.GRAY)
-                        .append(": ").append(teamMgr.selfTeam().getColoredName()));
+        ClientTeamManager teamMgr = FTBTeamsAPI.api()
+            .getClientManager();
+        teamPropsButton = SimpleTextButton.create(
+            this,
+            Component.translatable("ftbteamsconfig"),
+            Icons.SETTINGS.withTint(Color4I.rgb(0x40FFFF)),
+            _ -> teamMgr.openTeamPropertiesEditor(_ -> largeMapScreen.openGui()),
+            Component.translatable(
+                teamMgr.selfTeam()
+                    .getTypeTranslationKey())
+                .withStyle(ChatFormatting.GRAY)
+                .append(": ")
+                .append(
+                    teamMgr.selfTeam()
+                        .getColoredName()));
 
-        settingsButton = SimpleTextButton.create(this, Component.translatable("ftbchunks.config.client"),
-                Icons.SETTINGS,
-                _ -> ConfigManagerClient.editConfig(FTBChunksClientConfig.KEY),
-                TextComponentUtils.hotkeyTooltip("S"));
+        settingsButton = SimpleTextButton.create(
+            this,
+            Component.translatable("ftbchunks.config.client"),
+            Icons.SETTINGS,
+            _ -> ConfigManagerClient.editConfig(FTBChunksClientConfig.KEY),
+            TextComponentUtils.hotkeyTooltip("S"));
 
         boolean adminPlayer = ClientPermissions.hasPermission(Permissions.COMMANDS_GAMEMASTER);
-        serverSettingsButton = SimpleTextButton.create(this, Component.translatable("ftbchunks.config.server"),
-                Icons.SETTINGS.withTint(Color4I.rgb(0xA040FF)),
-                _ -> ConfigManagerClient.editConfig(FTBChunksWorldConfig.KEY, !adminPlayer),
-                TextComponentUtils.hotkeyTooltip("Ctrl + S"));
+        serverSettingsButton = SimpleTextButton.create(
+            this,
+            Component.translatable("ftbchunks.config.server"),
+            Icons.SETTINGS.withTint(Color4I.rgb(0xA040FF)),
+            _ -> ConfigManagerClient.editConfig(FTBChunksWorldConfig.KEY, !adminPlayer),
+            TextComponentUtils.hotkeyTooltip("Ctrl + S"));
     }
 
     @Override
@@ -160,6 +197,7 @@ class MapScreenButtonPanel extends Panel {
     }
 
     private static class SimpleTooltipButton extends SimpleButton {
+
         private final List<Component> tooltipLines;
 
         public SimpleTooltipButton(Panel panel, Component text, Icon icon, Callback c, Component tooltipLine) {
@@ -175,9 +213,11 @@ class MapScreenButtonPanel extends Panel {
     }
 
     private class ClearDeathPointButton extends SimpleButton {
+
         public ClearDeathPointButton(Panel panel) {
             super(panel, Component.translatable("ftbchunks.gui.clear_deathpoints"), Icons.CANCEL, (_, _) -> {
-                if (largeMapScreen.getWaypointManager().removeIf(wp -> wp.getType() == WaypointType.DEATH)) {
+                if (largeMapScreen.getWaypointManager()
+                    .removeIf(wp -> wp.getType() == WaypointType.DEATH)) {
                     refreshWidgets();
                 }
             });
@@ -185,7 +225,8 @@ class MapScreenButtonPanel extends Panel {
 
         @Override
         public boolean shouldDraw() {
-            return super.shouldDraw() && largeMapScreen.getWaypointManager().hasDeathpoint();
+            return super.shouldDraw() && largeMapScreen.getWaypointManager()
+                .hasDeathpoint();
         }
 
         @Override
@@ -195,6 +236,7 @@ class MapScreenButtonPanel extends Panel {
     }
 
     private static class MapKeyReferenceScreen extends KeyReferenceScreen {
+
         public MapKeyReferenceScreen() {
             super("ftbchunks.gui.large_map_info.text");
         }

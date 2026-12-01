@@ -1,18 +1,17 @@
 package dev.ftb.mods.ftbchunks.api.client.waypoint;
 
-import dev.ftb.mods.ftbchunks.api.client.FTBChunksClientAPI;
-import dev.ftb.mods.ftbchunks.api.client.event.WaypointManagerAvailableEvent;
-import dev.ftb.mods.ftblibrary.modern.core.BlockPos;
-import dev.ftb.mods.ftblibrary.modern.resources.ResourceKey;
-import net.minecraft.entity.player.EntityPlayer;
-
 import java.util.Collection;
 import java.util.Optional;
+
+import net.minecraft.entity.player.EntityPlayer;
+
+import dev.ftb.mods.ftblibrary.modern.core.BlockPos;
 
 /// Allows access to the waypoints for a particular dimension. A waypoint manager is dimension-specific; an instance
 /// of the manager for a dimension can be obtained via [FTBChunksClientAPI#getWaypointManager()],
 /// [FTBChunksClientAPI#getWaypointManager(ResourceKey)], or by listening to the [WaypointManagerAvailableEvent].
 public interface WaypointManager {
+
     /// Add a new waypoint at the given block position, with the given name. The returned Waypoint object can be used
     /// to alter other properties of the waypoint (hidden, color, etc.).
     ///

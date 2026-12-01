@@ -2,12 +2,9 @@ package dev.ftb.mods.ftbchunks.client.minimap.components;
 
 import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
 import dev.ftb.mods.ftbchunks.api.client.FTBChunksClientAPI;
-import dev.ftb.mods.ftbchunks.config.FTBChunksClientConfig;
-import dev.ftb.mods.ftblibrary.modern.client.gui.Font;
-import dev.ftb.mods.ftblibrary.modern.client.gui.GuiGraphics;
-import dev.ftb.mods.ftblibrary.modern.network.chat.Component;
 
 public class MinimapComponentSetup {
+
     public static void registerComponents() {
         FTBChunksClientAPI clientApi = FTBChunksAPI.clientApi();
 

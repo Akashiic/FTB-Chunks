@@ -1,21 +1,24 @@
 package dev.ftb.mods.ftbchunks.client;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+import org.jspecify.annotations.Nullable;
+
 import com.mojang.authlib.GameProfile;
+
 import dev.ftb.mods.ftbchunks.api.client.event.AddMapIconEvent;
 import dev.ftb.mods.ftbchunks.client.gui.map.LargeMapScreen;
 import dev.ftb.mods.ftbchunks.client.mapicon.TrackedPlayerMapIcon;
 import dev.ftb.mods.ftblibrary.icon.FaceIcon;
 import dev.ftb.mods.ftblibrary.modern.core.BlockPos;
 import dev.ftb.mods.ftblibrary.modern.world.phys.Vec3;
-import org.jspecify.annotations.Nullable;
-
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
 
 /// Allows for tracking players on the map who are outside of normal vanilla tracking range
 /// (thus are not present on the client as entities to be tracked).
 public class LongRangePlayerTrackerClient {
+
     private final Map<UUID, TrackedPlayerMapIcon> tracked = new HashMap<>();
 
     public void clear() {
@@ -29,11 +32,13 @@ public class LongRangePlayerTrackerClient {
     }
 
     public void addAllToEvent(AddMapIconEvent.Data event) {
-        tracked.values().forEach(event::add);
+        tracked.values()
+            .forEach(event::add);
     }
 
     public void updatePlayerPos(GameProfile profile, @Nullable BlockPos pos) {
-        // called periodically when a player (outside of vanilla entity tracking range), that this client is tracking, moves
+        // called periodically when a player (outside of vanilla entity tracking range), that this client is tracking,
+        // moves
         // see SendPlayerPositionPacket
         boolean changed = false;
         if (pos == null) {
@@ -43,7 +48,9 @@ public class LongRangePlayerTrackerClient {
         } else {
             TrackedPlayerMapIcon icon = tracked.get(profile.getId());
             if (icon == null) {
-                tracked.put(profile.getId(), new TrackedPlayerMapIcon(profile, Vec3.atCenterOf(pos), FaceIcon.getFace(profile, true)));
+                tracked.put(
+                    profile.getId(),
+                    new TrackedPlayerMapIcon(profile, Vec3.atCenterOf(pos), FaceIcon.getFace(profile, true)));
                 changed = true;
             } else {
                 icon.setPos(Vec3.atCenterOf(pos));

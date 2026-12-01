@@ -37,7 +37,8 @@ final class HarmfulPotions {
         }
         Boolean bad = BAD[id];
         if (bad == null) {
-            bad = ReflectionHelper.getPrivateValue(Potion.class, Potion.potionTypes[id], "isBadEffect", "field_76418_K");
+            bad = ReflectionHelper
+                .getPrivateValue(Potion.class, Potion.potionTypes[id], "isBadEffect", "field_76418_K");
             BAD[id] = bad;
         }
         return bad;

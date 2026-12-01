@@ -1,27 +1,33 @@
 package dev.ftb.mods.ftbchunks.client.minimap.components;
 
-import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
-import dev.ftb.mods.ftbchunks.api.client.minimap.MinimapComponentContext;
-import dev.ftb.mods.ftbchunks.api.client.minimap.MinimapInfoComponent;
-import dev.ftb.mods.ftbchunks.api.client.minimap.TranslatedOption;
-import dev.ftb.mods.ftblibrary.util.NameMap;
-import dev.ftb.mods.ftbteams.api.Team;
-import dev.ftb.mods.ftblibrary.modern.ChatFormatting;
-import dev.ftb.mods.ftblibrary.modern.client.gui.Font;
-import dev.ftb.mods.ftblibrary.modern.client.gui.GuiGraphics;
-import dev.ftb.mods.ftblibrary.modern.network.chat.Component;
-import net.minecraft.util.ResourceLocation;
-import dev.ftb.mods.ftblibrary.modern.util.Util;
-import dev.ftb.mods.ftblibrary.modern.world.level.ChunkPos;
-import org.jspecify.annotations.Nullable;
-
 import java.util.Arrays;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import net.minecraft.util.ResourceLocation;
+
+import org.jspecify.annotations.Nullable;
+
+import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
+import dev.ftb.mods.ftbchunks.api.client.minimap.MinimapComponentContext;
+import dev.ftb.mods.ftbchunks.api.client.minimap.MinimapInfoComponent;
+import dev.ftb.mods.ftbchunks.api.client.minimap.TranslatedOption;
+import dev.ftb.mods.ftblibrary.modern.ChatFormatting;
+import dev.ftb.mods.ftblibrary.modern.client.gui.Font;
+import dev.ftb.mods.ftblibrary.modern.client.gui.GuiGraphics;
+import dev.ftb.mods.ftblibrary.modern.network.chat.Component;
+import dev.ftb.mods.ftblibrary.modern.util.Util;
+import dev.ftb.mods.ftblibrary.modern.world.level.ChunkPos;
+import dev.ftb.mods.ftblibrary.util.NameMap;
+import dev.ftb.mods.ftbteams.api.Team;
+
 public class ZoneInfoComponent implements MinimapInfoComponent {
+
     public static final ResourceLocation ID = FTBChunksAPI.id("zone");
-    public static final Component WILDERNESS = Component.translatable("wilderness").withStyle(s -> s.withColor(ChatFormatting.DARK_GREEN).withItalic(true));
+    public static final Component WILDERNESS = Component.translatable("wilderness")
+        .withStyle(
+            s -> s.withColor(ChatFormatting.DARK_GREEN)
+                .withItalic(true));
 
     @Nullable
     private Team team;
@@ -50,7 +56,13 @@ public class ZoneInfoComponent implements MinimapInfoComponent {
         long now = Util.getEpochMillis();
         if (now - lastCheck > 500L) {
             lastCheck = now;
-            team = context.mapDimension().getOwningTeam(new ChunkPos(context.mapChunksPos().x(), context.mapChunksPos().z()));
+            team = context.mapDimension()
+                .getOwningTeam(
+                    new ChunkPos(
+                        context.mapChunksPos()
+                            .x(),
+                        context.mapChunksPos()
+                            .z()));
             if (team != null) {
                 shouldRender = true;
             } else {
@@ -62,19 +74,24 @@ public class ZoneInfoComponent implements MinimapInfoComponent {
         return shouldRender;
     }
 
-
     @Override
     public Set<TranslatedOption> getConfigComponents() {
         return Arrays.stream(ShowWilderness.values())
-                .map(value -> new TranslatedOption(value.name(), "ftbchunks.show_wilderness." + ShowWilderness.NAME_MAP.getName(value)))
-                .collect(Collectors.toSet());
+            .map(
+                value -> new TranslatedOption(
+                    value.name(),
+                    "ftbchunks.show_wilderness." + ShowWilderness.NAME_MAP.getName(value)))
+            .collect(Collectors.toSet());
     }
 
     public enum ShowWilderness {
+
         JUST_CLAIMED,
         SHOW_WILDERNESS;
 
-        public static final NameMap<ShowWilderness> NAME_MAP = NameMap.of(SHOW_WILDERNESS, values()).baseNameKey("ftbchunks.show_wilderness").create();
+        public static final NameMap<ShowWilderness> NAME_MAP = NameMap.of(SHOW_WILDERNESS, values())
+            .baseNameKey("ftbchunks.show_wilderness")
+            .create();
     }
 
 }

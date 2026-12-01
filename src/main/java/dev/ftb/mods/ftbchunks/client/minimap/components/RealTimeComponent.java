@@ -1,19 +1,19 @@
 package dev.ftb.mods.ftbchunks.client.minimap.components;
 
-import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
-import dev.ftb.mods.ftbchunks.api.client.minimap.MinimapComponentContext;
-import dev.ftb.mods.ftbchunks.api.client.minimap.MinimapInfoComponent;
-import dev.ftb.mods.ftbchunks.api.client.minimap.TranslatedOption;
-import dev.ftb.mods.ftblibrary.util.NameMap;
-import dev.ftb.mods.ftblibrary.modern.client.gui.Font;
-import dev.ftb.mods.ftblibrary.modern.client.gui.GuiGraphics;
-import dev.ftb.mods.ftblibrary.modern.network.chat.Component;
-import net.minecraft.util.ResourceLocation;
-
 import java.time.LocalTime;
 import java.util.Arrays;
 import java.util.Set;
 import java.util.stream.Collectors;
+
+import net.minecraft.util.ResourceLocation;
+
+import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
+import dev.ftb.mods.ftbchunks.api.client.minimap.MinimapComponentContext;
+import dev.ftb.mods.ftbchunks.api.client.minimap.MinimapInfoComponent;
+import dev.ftb.mods.ftbchunks.api.client.minimap.TranslatedOption;
+import dev.ftb.mods.ftblibrary.modern.client.gui.Font;
+import dev.ftb.mods.ftblibrary.modern.client.gui.GuiGraphics;
+import dev.ftb.mods.ftblibrary.util.NameMap;
 
 public class RealTimeComponent implements MinimapInfoComponent {
 
@@ -30,14 +30,19 @@ public class RealTimeComponent implements MinimapInfoComponent {
         LocalTime now = LocalTime.now();
         int hours = now.getHour();
         int minutes = now.getMinute();
-        drawCenteredText(font, graphics, "ftbchunks.real_time", createTimeString(hours, minutes, setting.equals(TimeMode.TWENTY_FOUR.name())), 0);
+        drawCenteredText(
+            font,
+            graphics,
+            "ftbchunks.real_time",
+            createTimeString(hours, minutes, setting.equals(TimeMode.TWENTY_FOUR.name())),
+            0);
     }
 
     @Override
     public Set<TranslatedOption> getConfigComponents() {
         return Arrays.stream(TimeMode.values())
-                .map(value -> new TranslatedOption(value.name(),"ftbchunks.time_mode." + TimeMode.NAME_MAP.getName(value)))
-                .collect(Collectors.toSet());
+            .map(value -> new TranslatedOption(value.name(), "ftbchunks.time_mode." + TimeMode.NAME_MAP.getName(value)))
+            .collect(Collectors.toSet());
     }
 
     static String createTimeString(int hours, int minutes, boolean twentyFourHourClock) {
@@ -56,9 +61,12 @@ public class RealTimeComponent implements MinimapInfoComponent {
     }
 
     public enum TimeMode {
+
         TWENTY_FOUR,
         TWELVE;
 
-        public static final NameMap<TimeMode> NAME_MAP = NameMap.of(TWENTY_FOUR, values()).baseNameKey("ftbchunks.time_mode").create();
+        public static final NameMap<TimeMode> NAME_MAP = NameMap.of(TWENTY_FOUR, values())
+            .baseNameKey("ftbchunks.time_mode")
+            .create();
     }
 }

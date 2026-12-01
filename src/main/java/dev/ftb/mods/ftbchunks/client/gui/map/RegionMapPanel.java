@@ -1,6 +1,9 @@
 package dev.ftb.mods.ftbchunks.client.gui.map;
 
-import dev.ftb.mods.ftblibrary.modern.world.phys.Vec3;
+import java.util.ArrayList;
+import java.util.List;
+
+import net.minecraft.entity.player.EntityPlayer;
 
 import dev.ftb.mods.ftbchunks.api.client.event.AddMapIconEvent;
 import dev.ftb.mods.ftbchunks.api.client.icon.MapIcon;
@@ -16,212 +19,219 @@ import dev.ftb.mods.ftblibrary.client.gui.widget.Widget;
 import dev.ftb.mods.ftblibrary.client.util.ClientUtils;
 import dev.ftb.mods.ftblibrary.math.MathUtils;
 import dev.ftb.mods.ftblibrary.math.XZ;
-import dev.ftb.mods.ftblibrary.platform.event.NativeEventPosting;
-import dev.ftb.mods.ftblibrary.util.TooltipList;
-import dev.ftb.mods.ftbteams.api.Team;
 import dev.ftb.mods.ftblibrary.modern.ChatFormatting;
 import dev.ftb.mods.ftblibrary.modern.client.gui.GuiGraphics;
 import dev.ftb.mods.ftblibrary.modern.core.BlockPos;
 import dev.ftb.mods.ftblibrary.modern.network.chat.Component;
 import dev.ftb.mods.ftblibrary.modern.util.Mth;
-import net.minecraft.entity.player.EntityPlayer;
 import dev.ftb.mods.ftblibrary.modern.world.level.ChunkPos;
-
-import java.awt.*;
-import java.util.ArrayList;
-import java.util.List;
+import dev.ftb.mods.ftblibrary.modern.world.phys.Vec3;
+import dev.ftb.mods.ftblibrary.platform.event.NativeEventPosting;
+import dev.ftb.mods.ftblibrary.util.TooltipList;
+import dev.ftb.mods.ftbteams.api.Team;
 
 public class RegionMapPanel extends Panel {
-	final LargeMapScreen largeMapScreen;
-	double regionX = 0;
-	double regionZ = 0;
-	int regionMinX, regionMinZ, regionMaxX, regionMaxZ;
-	int blockX = 0;
-	int blockY = HeightUtils.UNKNOWN;
-	int blockZ = 0;
-	int blockIndex = 0;
-	private final List<MapIcon> mapIcons;
 
-	public RegionMapPanel(LargeMapScreen largeMapScreen) {
-		super(largeMapScreen);
-		this.largeMapScreen = largeMapScreen;
-		mapIcons = new ArrayList<>();
-	}
+    final LargeMapScreen largeMapScreen;
+    double regionX = 0;
+    double regionZ = 0;
+    int regionMinX, regionMinZ, regionMaxX, regionMaxZ;
+    int blockX = 0;
+    int blockY = HeightUtils.UNKNOWN;
+    int blockZ = 0;
+    int blockIndex = 0;
+    private final List<MapIcon> mapIcons;
 
-	public void updateMinMax() {
-		regionMinX = Integer.MAX_VALUE;
-		regionMinZ = Integer.MAX_VALUE;
-		regionMaxX = Integer.MIN_VALUE;
-		regionMaxZ = Integer.MIN_VALUE;
+    public RegionMapPanel(LargeMapScreen largeMapScreen) {
+        super(largeMapScreen);
+        this.largeMapScreen = largeMapScreen;
+        mapIcons = new ArrayList<>();
+    }
 
-		for (Widget w : widgets) {
-			if (w instanceof MapTileWidget tileWidget) {
-				int qx = tileWidget.region.pos.x();
-				int qy = tileWidget.region.pos.z();
+    public void updateMinMax() {
+        regionMinX = Integer.MAX_VALUE;
+        regionMinZ = Integer.MAX_VALUE;
+        regionMaxX = Integer.MIN_VALUE;
+        regionMaxZ = Integer.MIN_VALUE;
 
-				regionMinX = Math.min(regionMinX, qx);
-				regionMinZ = Math.min(regionMinZ, qy);
-				regionMaxX = Math.max(regionMaxX, qx);
-				regionMaxZ = Math.max(regionMaxZ, qy);
-			}
-		}
+        for (Widget w : widgets) {
+            if (w instanceof MapTileWidget tileWidget) {
+                int qx = tileWidget.region.pos.x();
+                int qy = tileWidget.region.pos.z();
 
-		if (regionMinX == Integer.MAX_VALUE) {
-			regionMinX = regionMinZ = regionMaxX = regionMaxZ = 0;
-		}
+                regionMinX = Math.min(regionMinX, qx);
+                regionMinZ = Math.min(regionMinZ, qy);
+                regionMaxX = Math.max(regionMaxX, qx);
+                regionMaxZ = Math.max(regionMaxZ, qy);
+            }
+        }
 
-		regionMinX -= 100;
-		regionMinZ -= 100;
-		regionMaxX += 101;
-		regionMaxZ += 101;
-	}
+        if (regionMinX == Integer.MAX_VALUE) {
+            regionMinX = regionMinZ = regionMaxX = regionMaxZ = 0;
+        }
 
-	public BlockPos blockPos() {
-		return new BlockPos(blockX, blockY, blockZ);
-	}
+        regionMinX -= 100;
+        regionMinZ -= 100;
+        regionMaxX += 101;
+        regionMaxZ += 101;
+    }
 
-	public void scrollTo(double x, double y) {
-		updateMinMax();
+    public BlockPos blockPos() {
+        return new BlockPos(blockX, blockY, blockZ);
+    }
 
-		double dx = (regionMaxX - regionMinX);
-		double dy = (regionMaxZ - regionMinZ);
+    public void scrollTo(double x, double y) {
+        updateMinMax();
 
-		setScrollX((x - regionMinX) / dx * largeMapScreen.scrollWidth - width / 2D);
-		setScrollY((y - regionMinZ) / dy * largeMapScreen.scrollHeight - height / 2D);
-	}
+        double dx = (regionMaxX - regionMinX);
+        double dy = (regionMaxZ - regionMinZ);
 
-	public void resetScroll() {
-		alignWidgets();
-		setScrollX((largeMapScreen.scrollWidth - width) / 2D);
-		setScrollY((largeMapScreen.scrollHeight - height) / 2D);
-	}
+        setScrollX((x - regionMinX) / dx * largeMapScreen.scrollWidth - width / 2D);
+        setScrollY((y - regionMinZ) / dy * largeMapScreen.scrollHeight - height / 2D);
+    }
 
-	@Override
-	public void addWidgets() {
-		for (MapRegion region : largeMapScreen.dimension.getRegions().values()) {
-			add(new MapTileWidget(this, region));
-		}
+    public void resetScroll() {
+        alignWidgets();
+        setScrollX((largeMapScreen.scrollWidth - width) / 2D);
+        setScrollY((largeMapScreen.scrollHeight - height) / 2D);
+    }
 
-		EntityPlayer player = ClientUtils.getClientPlayer();
+    @Override
+    public void addWidgets() {
+        for (MapRegion region : largeMapScreen.dimension.getRegions()
+            .values()) {
+            add(new MapTileWidget(this, region));
+        }
 
-		mapIcons.clear();
-		NativeEventPosting.get().postEvent(new AddMapIconEvent.Data(largeMapScreen.dimension.dimension, mapIcons::add, MapType.LARGE_MAP));
+        EntityPlayer player = ClientUtils.getClientPlayer();
 
-		if (mapIcons.size() >= 2) {
-			mapIcons.sort(new MapIconComparator(Vec3.position(player), 1F));
-		}
+        mapIcons.clear();
+        NativeEventPosting.get()
+            .postEvent(new AddMapIconEvent.Data(largeMapScreen.dimension.dimension, mapIcons::add, MapType.LARGE_MAP));
 
-		for (MapIcon icon : mapIcons) {
-			if (icon.isVisible(MapType.LARGE_MAP, MathUtils.dist(player.posX, player.posZ, icon.getPos(1F).x, icon.getPos(1F).z), false)) {
-				add(new MapIconWidget(this, icon));
-			}
-		}
-	}
+        if (mapIcons.size() >= 2) {
+            mapIcons.sort(new MapIconComparator(Vec3.position(player), 1F));
+        }
 
-	@Override
-	public void alignWidgets() {
-		largeMapScreen.scrollWidth = 0;
-		largeMapScreen.scrollHeight = 0;
+        for (MapIcon icon : mapIcons) {
+            if (icon.isVisible(
+                MapType.LARGE_MAP,
+                MathUtils.dist(player.posX, player.posZ, icon.getPos(1F).x, icon.getPos(1F).z),
+                false)) {
+                add(new MapIconWidget(this, icon));
+            }
+        }
+    }
 
-		updateMinMax();
+    @Override
+    public void alignWidgets() {
+        largeMapScreen.scrollWidth = 0;
+        largeMapScreen.scrollHeight = 0;
 
-		int buttonSize = largeMapScreen.getRegionTileSize();
+        updateMinMax();
 
-		largeMapScreen.scrollWidth = (regionMaxX - regionMinX) * buttonSize;
-		largeMapScreen.scrollHeight = (regionMaxZ - regionMinZ) * buttonSize;
+        int buttonSize = largeMapScreen.getRegionTileSize();
 
-		for (Widget w : widgets) {
-			if (w instanceof MapTileWidget tileWidget) {
-				double qx = tileWidget.region.pos.x();
-				double qy = tileWidget.region.pos.z();
-				double qw = 1D;
-				double qh = 1D;
+        largeMapScreen.scrollWidth = (regionMaxX - regionMinX) * buttonSize;
+        largeMapScreen.scrollHeight = (regionMaxZ - regionMinZ) * buttonSize;
 
-				double x = (qx - regionMinX) * buttonSize;
-				double y = (qy - regionMinZ) * buttonSize;
-				w.setPosAndSize((int) x, (int) y, (int) (buttonSize * qw), (int) (buttonSize * qh));
-			} else if (w instanceof MapIconWidget iconWidget) {
-				MapIcon mapIcon = iconWidget.getMapIcon();
-				double s = Math.max(mapIcon.isZoomDependant(MapType.LARGE_MAP) ? 0D : 6D, buttonSize / 128D * mapIcon.getIconScale(MapType.LARGE_MAP));
+        for (Widget w : widgets) {
+            if (w instanceof MapTileWidget tileWidget) {
+                double qx = tileWidget.region.pos.x();
+                double qy = tileWidget.region.pos.z();
+                double qw = 1D;
+                double qh = 1D;
 
-				if (s <= 1D) {
-					w.setSize(0, 0);
-				} else {
-					w.setSize(Mth.ceil(s), Mth.ceil(s));
-					iconWidget.updatePosition(1F);
-				}
-			}
-		}
+                double x = (qx - regionMinX) * buttonSize;
+                double y = (qy - regionMinZ) * buttonSize;
+                w.setPosAndSize((int) x, (int) y, (int) (buttonSize * qw), (int) (buttonSize * qh));
+            } else if (w instanceof MapIconWidget iconWidget) {
+                MapIcon mapIcon = iconWidget.getMapIcon();
+                double s = Math.max(
+                    mapIcon.isZoomDependant(MapType.LARGE_MAP) ? 0D : 6D,
+                    buttonSize / 128D * mapIcon.getIconScale(MapType.LARGE_MAP));
 
-		setPosAndSize(0, 0, parent.width, parent.height);
-	}
+                if (s <= 1D) {
+                    w.setSize(0, 0);
+                } else {
+                    w.setSize(Mth.ceil(s), Mth.ceil(s));
+                    iconWidget.updatePosition(1F);
+                }
+            }
+        }
 
-	@Override
-	public void draw(GuiGraphics graphics, Theme theme, int x, int y, int w, int h) {
-		super.draw(graphics, theme, x, y, w, h);
+        setPosAndSize(0, 0, parent.width, parent.height);
+    }
 
-		int dx = (regionMaxX - regionMinX);
-		int dy = (regionMaxZ - regionMinZ);
+    @Override
+    public void draw(GuiGraphics graphics, Theme theme, int x, int y, int w, int h) {
+        super.draw(graphics, theme, x, y, w, h);
 
-		double px = getScrollX() - getX();
-		double py = getScrollY() - getY();
+        int dx = (regionMaxX - regionMinX);
+        int dy = (regionMaxZ - regionMinZ);
 
-		regionX = (parent.getMouseX() + px) / (double) largeMapScreen.scrollWidth * dx + regionMinX;
-		regionZ = (parent.getMouseY() + py) / (double) largeMapScreen.scrollHeight * dy + regionMinZ;
-		blockX = Mth.floor(regionX * 512D);
-		blockZ = Mth.floor(regionZ * 512D);
-		blockIndex = (blockX & 511) + (blockZ & 511) * 512;
-		blockY = HeightUtils.UNKNOWN;
+        double px = getScrollX() - getX();
+        double py = getScrollY() - getY();
 
-		MapRegion region = largeMapScreen.dimension.getRegions().get(XZ.regionFromBlock(blockX, blockZ));
-		if (region != null) {
-			MapRegionData data = region.getData();
-			if (data != null) {
-				blockY = data.height[blockIndex];
-			}
-		}
-	}
+        regionX = (parent.getMouseX() + px) / (double) largeMapScreen.scrollWidth * dx + regionMinX;
+        regionZ = (parent.getMouseY() + py) / (double) largeMapScreen.scrollHeight * dy + regionMinZ;
+        blockX = Mth.floor(regionX * 512D);
+        blockZ = Mth.floor(regionZ * 512D);
+        blockIndex = (blockX & 511) + (blockZ & 511) * 512;
+        blockY = HeightUtils.UNKNOWN;
 
-	@Override
-	public void addMouseOverText(TooltipList list) {
-		super.addMouseOverText(list);
+        MapRegion region = largeMapScreen.dimension.getRegions()
+            .get(XZ.regionFromBlock(blockX, blockZ));
+        if (region != null) {
+            MapRegionData data = region.getData();
+            if (data != null) {
+                blockY = data.height[blockIndex];
+            }
+        }
+    }
 
-		Team team = largeMapScreen.dimension.getOwningTeam(new ChunkPos(blockX >> 4, blockZ >> 4));
-		if (team != null) {
-			list.add(team.getName());
-			list.add(Component.translatable(team.getTypeTranslationKey()).withStyle(ChatFormatting.GRAY));
-		}
-	}
+    @Override
+    public void addMouseOverText(TooltipList list) {
+        super.addMouseOverText(list);
 
-	@Override
-	public boolean mousePressed(MouseButton button) {
-		if (super.mousePressed(button)) {
-			return true;
-		}
+        Team team = largeMapScreen.dimension.getOwningTeam(new ChunkPos(blockX >> 4, blockZ >> 4));
+        if (team != null) {
+            list.add(team.getName());
+            list.add(
+                Component.translatable(team.getTypeTranslationKey())
+                    .withStyle(ChatFormatting.GRAY));
+        }
+    }
 
-		if (button.isLeft() && isMouseOver()) {
-			largeMapScreen.prevMouseX = getMouseX();
-			largeMapScreen.prevMouseY = getMouseY();
-			largeMapScreen.grabbed = 1;
-			return true;
-		}
+    @Override
+    public boolean mousePressed(MouseButton button) {
+        if (super.mousePressed(button)) {
+            return true;
+        }
 
-		return false;
-	}
+        if (button.isLeft() && isMouseOver()) {
+            largeMapScreen.prevMouseX = getMouseX();
+            largeMapScreen.prevMouseY = getMouseY();
+            largeMapScreen.grabbed = 1;
+            return true;
+        }
 
-	@Override
-	public void mouseReleased(MouseButton button) {
-		super.mouseReleased(button);
-		largeMapScreen.grabbed = 0;
-	}
+        return false;
+    }
 
-	@Override
-	public boolean scrollPanel(double xDelta, double yDelta) {
-		if (isMouseOver()) {
-			largeMapScreen.addZoom(yDelta);
-			return true;
-		}
+    @Override
+    public void mouseReleased(MouseButton button) {
+        super.mouseReleased(button);
+        largeMapScreen.grabbed = 0;
+    }
 
-		return false;
-	}
+    @Override
+    public boolean scrollPanel(double xDelta, double yDelta) {
+        if (isMouseOver()) {
+            largeMapScreen.addZoom(yDelta);
+            return true;
+        }
+
+        return false;
+    }
 }

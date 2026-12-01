@@ -1,11 +1,11 @@
 package dev.ftb.mods.ftbchunks.api.client.minimap;
 
+import java.util.Collection;
+
 import dev.ftb.mods.ftbchunks.api.client.icon.MapIcon;
-import dev.ftb.mods.ftblibrary.util.PanelPositioning;
 import dev.ftb.mods.ftblibrary.modern.client.DeltaTracker;
 import dev.ftb.mods.ftblibrary.modern.world.phys.Vec3;
-
-import java.util.Collection;
+import dev.ftb.mods.ftblibrary.util.PanelPositioning;
 
 /// Context object for all minimap layer renderers
 /// @param mapPos position on screen of the top left of the minimap
@@ -20,16 +20,7 @@ import java.util.Collection;
 /// @param componentsHeight the total height of all info components
 /// @param deltaTracker delta tracker for partial tick calculations
 /// @param mapIcons all the icons which should be rendered on the map
-public record MinimapRenderContext(
-        PanelPositioning.PanelPos mapPos,
-        int size,
-        float scale, float zoom,
-        float rotation, boolean rotationLocked,
-        Vec3 playerPos,
-        Collection<MinimapInfoComponent> components,
-        MinimapComponentContext componentContext,
-        int componentsHeight,
-        DeltaTracker deltaTracker,
-        Collection<MapIcon> mapIcons
-) {
-}
+public record MinimapRenderContext(PanelPositioning.PanelPos mapPos, int size, float scale, float zoom, float rotation,
+    boolean rotationLocked, Vec3 playerPos, Collection<MinimapInfoComponent> components,
+    MinimapComponentContext componentContext, int componentsHeight, DeltaTracker deltaTracker,
+    Collection<MapIcon> mapIcons) {}

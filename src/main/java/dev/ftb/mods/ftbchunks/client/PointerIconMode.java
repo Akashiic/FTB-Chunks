@@ -3,12 +3,14 @@ package dev.ftb.mods.ftbchunks.client;
 import dev.ftb.mods.ftblibrary.util.NameMap;
 
 public enum PointerIconMode {
+
     FACE(true, false),
     POINTER(false, true),
-    BOTH(true, true),
-    ;
+    BOTH(true, true),;
 
-    public static final NameMap<PointerIconMode> NAME_MAP = NameMap.of(BOTH, values()).baseNameKey("ftbchunks.minimap.pointer_icon_mode").create();
+    public static final NameMap<PointerIconMode> NAME_MAP = NameMap.of(BOTH, values())
+        .baseNameKey("ftbchunks.minimap.pointer_icon_mode")
+        .create();
 
     private final boolean face;
     private final boolean pointer;

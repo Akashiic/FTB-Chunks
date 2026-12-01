@@ -8,11 +8,15 @@ import dev.ftb.mods.ftblibrary.modern.resources.ResourceKey;
 import dev.ftb.mods.ftblibrary.modern.world.level.Level;
 
 public record RegionSyncKey(ResourceKey<Level> dim, int x, int z, int random) {
-	public static StreamCodec<FriendlyByteBuf, RegionSyncKey> STREAM_CODEC = StreamCodec.composite(
-			ResourceKey.streamCodec(Registries.DIMENSION), RegionSyncKey::dim,
-			ByteBufCodecs.INT, RegionSyncKey::x,
-			ByteBufCodecs.INT, RegionSyncKey::z,
-			ByteBufCodecs.INT, RegionSyncKey::random,
-			RegionSyncKey::new
-	);
+
+    public static StreamCodec<FriendlyByteBuf, RegionSyncKey> STREAM_CODEC = StreamCodec.composite(
+        ResourceKey.streamCodec(Registries.DIMENSION),
+        RegionSyncKey::dim,
+        ByteBufCodecs.INT,
+        RegionSyncKey::x,
+        ByteBufCodecs.INT,
+        RegionSyncKey::z,
+        ByteBufCodecs.INT,
+        RegionSyncKey::random,
+        RegionSyncKey::new);
 }

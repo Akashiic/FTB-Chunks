@@ -1,10 +1,12 @@
 package dev.ftb.mods.ftbchunks.api.client.event;
 
-import dev.ftb.mods.ftbchunks.api.client.minimap.MinimapLayerRenderer;
+import java.util.function.Consumer;
+
 import net.minecraft.util.ResourceLocation;
+
 import org.jspecify.annotations.Nullable;
 
-import java.util.function.Consumer;
+import dev.ftb.mods.ftbchunks.api.client.minimap.MinimapLayerRenderer;
 
 /// Fired when minimap rendering layers are being registered. You can listen to this event to add custom rendering
 /// layers to the minimap.
@@ -13,19 +15,22 @@ import java.util.function.Consumer;
 /// * `FTBChunksClientEvent.AddMinimapLayer` (NeoForge)
 /// * `FTBChunksClientEvents.ADD_MINIMAP_LAYER` (Fabric)
 public interface AddMinimapLayerEvent extends Consumer<AddMinimapLayerEvent.Data> {
+
     record Data(Consumer<PositionedLayer> callback) {
+
         /// Add a new rendering layer to the minimap.
         ///
-        /// @param id       a unique ID for this layer, in your mod's namespace
+        /// @param id a unique ID for this layer, in your mod's namespace
         /// @param renderer the renderer object
-        /// @param order    the order of this renderer
+        /// @param order the order of this renderer
         public void addLayer(ResourceLocation id, MinimapLayerRenderer renderer, Order order) {
             callback.accept(new PositionedLayer(id, renderer, order));
         }
 
-        /// Add a new rendering layer to the minimap, at the end of the list (i.e. will render last, above all other layers)
+        /// Add a new rendering layer to the minimap, at the end of the list (i.e. will render last, above all other
+        /// layers)
         ///
-        /// @param id       a unique ID for this layer, in your mod's namespace
+        /// @param id a unique ID for this layer, in your mod's namespace
         /// @param renderer the renderer object
         public void addLayer(ResourceLocation id, MinimapLayerRenderer renderer) {
             addLayer(id, renderer, Order.atEnd());
@@ -39,6 +44,7 @@ public interface AddMinimapLayerEvent extends Consumer<AddMinimapLayerEvent.Data
     /// @param after should the layer go before or after the other layer?
     /// @param otherLayer a layer ID, or null to indicate adding at the start or end of the layer list
     record Order(boolean after, @Nullable ResourceLocation otherLayer) {
+
         public static Order atEnd() {
             return new Order(true, null);
         }
@@ -56,6 +62,5 @@ public interface AddMinimapLayerEvent extends Consumer<AddMinimapLayerEvent.Data
         }
     }
 
-    record PositionedLayer(ResourceLocation id, MinimapLayerRenderer renderer, Order order) {
-    }
+    record PositionedLayer(ResourceLocation id, MinimapLayerRenderer renderer, Order order) {}
 }

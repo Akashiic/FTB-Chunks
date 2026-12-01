@@ -4,23 +4,28 @@ import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
 import dev.ftb.mods.ftbchunks.client.FTBChunksClient;
 import dev.ftb.mods.ftbchunks.client.gui.WaypointAddScreen;
 import dev.ftb.mods.ftblibrary.client.config.editable.EditableString;
-import dev.ftb.mods.ftblibrary.platform.network.PacketContext;
 import dev.ftb.mods.ftblibrary.modern.core.GlobalPos;
 import dev.ftb.mods.ftblibrary.modern.network.FriendlyByteBuf;
 import dev.ftb.mods.ftblibrary.modern.network.codec.ByteBufCodecs;
 import dev.ftb.mods.ftblibrary.modern.network.codec.StreamCodec;
 import dev.ftb.mods.ftblibrary.modern.network.protocol.CustomPacketPayload;
+import dev.ftb.mods.ftblibrary.platform.network.PacketContext;
 
-public record AddWaypointPacket(String name, GlobalPos position, int color, boolean useGui) implements CustomPacketPayload {
+public record AddWaypointPacket(String name, GlobalPos position, int color, boolean useGui)
+    implements CustomPacketPayload {
+
     public static final Type<AddWaypointPacket> TYPE = new Type<>(FTBChunksAPI.id("add_waypoint_packet"));
 
     public static final StreamCodec<FriendlyByteBuf, AddWaypointPacket> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.STRING_UTF8, AddWaypointPacket::name,
-            GlobalPos.STREAM_CODEC, AddWaypointPacket::position,
-            ByteBufCodecs.INT, AddWaypointPacket::color,
-            ByteBufCodecs.BOOL, AddWaypointPacket::useGui,
-            AddWaypointPacket::new
-    );
+        ByteBufCodecs.STRING_UTF8,
+        AddWaypointPacket::name,
+        GlobalPos.STREAM_CODEC,
+        AddWaypointPacket::position,
+        ByteBufCodecs.INT,
+        AddWaypointPacket::color,
+        ByteBufCodecs.BOOL,
+        AddWaypointPacket::useGui,
+        AddWaypointPacket::new);
 
     @Override
     public Type<AddWaypointPacket> type() {

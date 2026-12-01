@@ -1,15 +1,30 @@
 package dev.ftb.mods.ftbchunks.client.gui.map;
 
-import org.lwjgl.opengl.Display;
-import org.lwjgl.input.Mouse;
-import net.minecraft.util.ResourceLocation;
+import java.util.ArrayList;
+import java.util.List;
 
-import dev.ftb.mods.ftblibrary.modern.client.Window;
-import dev.ftb.mods.ftblibrary.modern.client.InputConstants;
+import net.minecraft.block.Block;
+import net.minecraft.client.Minecraft;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.biome.BiomeGenBase;
+
+import org.lwjgl.input.Mouse;
+import org.lwjgl.opengl.Display;
+
 import dev.ftb.mods.ftbchunks.FTBChunks;
 import dev.ftb.mods.ftbchunks.client.FTBChunksKeyMappings;
 import dev.ftb.mods.ftbchunks.client.gui.AddWaypointOverlay;
-import dev.ftb.mods.ftbchunks.client.map.*;
+import dev.ftb.mods.ftbchunks.client.map.BlockKeys;
+import dev.ftb.mods.ftbchunks.client.map.MapDimension;
+import dev.ftb.mods.ftbchunks.client.map.MapManager;
+import dev.ftb.mods.ftbchunks.client.map.MapRegion;
+import dev.ftb.mods.ftbchunks.client.map.MapRegionData;
+import dev.ftb.mods.ftbchunks.client.map.WaypointImpl;
+import dev.ftb.mods.ftbchunks.client.map.WaypointManagerImpl;
+import dev.ftb.mods.ftbchunks.client.map.WaypointType;
 import dev.ftb.mods.ftbchunks.config.FTBChunksClientConfig;
 import dev.ftb.mods.ftbchunks.net.TeleportFromMapPacket;
 import dev.ftb.mods.ftbchunks.util.HeightUtils;
@@ -28,33 +43,24 @@ import dev.ftb.mods.ftblibrary.icon.Color4I;
 import dev.ftb.mods.ftblibrary.icon.Icons;
 import dev.ftb.mods.ftblibrary.math.MathUtils;
 import dev.ftb.mods.ftblibrary.math.XZ;
-import dev.ftb.mods.ftblibrary.platform.network.Play2ServerNetworking;
-import dev.ftb.mods.ftblibrary.util.StringUtils;
-import net.minecraft.client.Minecraft;
+import dev.ftb.mods.ftblibrary.modern.client.InputConstants;
 import dev.ftb.mods.ftblibrary.modern.client.gui.GuiGraphics;
-import net.minecraft.client.resources.I18n;
 import dev.ftb.mods.ftblibrary.modern.core.BlockPos;
 import dev.ftb.mods.ftblibrary.modern.core.GlobalPos;
 import dev.ftb.mods.ftblibrary.modern.network.chat.Component;
 import dev.ftb.mods.ftblibrary.modern.resources.ResourceKey;
 import dev.ftb.mods.ftblibrary.modern.util.Mth;
-import net.minecraft.entity.player.EntityPlayer;
 import dev.ftb.mods.ftblibrary.modern.world.level.Level;
-import net.minecraft.world.biome.BiomeGenBase;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import dev.ftb.mods.ftbchunks.client.map.BlockKeys;
-import net.minecraft.block.Block;
-
-import java.util.ArrayList;
-import java.util.List;
+import dev.ftb.mods.ftblibrary.platform.network.Play2ServerNetworking;
+import dev.ftb.mods.ftblibrary.util.StringUtils;
 
 public class LargeMapScreen extends BaseScreen {
+
     private static final Color4I BACKGROUND_COLOR = Color4I.rgb(0x202225);
 
     private final RegionMapPanel regionPanel;
     private final MapScreenButtonPanel buttonPanel;
-    private static int zoom = 256;  // static to remember across screen invocations
+    private static int zoom = 256; // static to remember across screen invocations
 
     MapDimension dimension;
     int scrollWidth = 0;
@@ -79,10 +85,10 @@ public class LargeMapScreen extends BaseScreen {
     }
 
     public static void openMap() {
-        MapDimension.getCurrent().ifPresentOrElse(
+        MapDimension.getCurrent()
+            .ifPresentOrElse(
                 mapDimension -> new LargeMapScreen(mapDimension).openGui(),
-                () -> FTBChunks.LOGGER.warn("Missing MapDimension data?? not opening large map")
-        );
+                () -> FTBChunks.LOGGER.warn("Missing MapDimension data?? not opening large map"));
     }
 
     @Override
@@ -96,7 +102,8 @@ public class LargeMapScreen extends BaseScreen {
 
         int autoRelease = FTBChunksClientConfig.AUTORELEASE_ON_MAP_CLOSE.get();
         if (autoRelease > 0) {
-            dimension.getManager().scheduleRegionPurge(dimension);
+            dimension.getManager()
+                .scheduleRegionPurge(dimension);
         }
     }
 
@@ -138,13 +145,17 @@ public class LargeMapScreen extends BaseScreen {
     }
 
     void switchToDimension(ResourceKey<Level> key) {
-        dimension = dimension.getManager().getDimension(key);
+        dimension = dimension.getManager()
+            .getDimension(key);
         refreshWidgets();
         movedToPlayer = false;
     }
 
     WaypointManagerImpl getWaypointManager() {
-        return MapManager.getInstance().orElseThrow().getDimension(dimension.dimension).getWaypointManager();
+        return MapManager.getInstance()
+            .orElseThrow()
+            .getDimension(dimension.dimension)
+            .getWaypointManager();
     }
 
     @Override
@@ -183,11 +194,21 @@ public class LargeMapScreen extends BaseScreen {
                 globalPosConfig.setValue(globalPos);
                 var overlay = new AddWaypointOverlay(getGui(), title, globalPosConfig, name, col, accepted -> {
                     if (accepted) {
-                        MapDimension mapDimension = MapManager.getInstance().orElseThrow().getDimension(globalPosConfig.getValue().dimension());
-                        WaypointImpl waypoint = new WaypointImpl(WaypointType.DEFAULT, mapDimension, globalPosConfig.getValue().pos())
-                                .setName(name.getValue())
-                                .setColor(col.getValue().rgba());
-                        mapDimension.getWaypointManager().add(waypoint);
+                        MapDimension mapDimension = MapManager.getInstance()
+                            .orElseThrow()
+                            .getDimension(
+                                globalPosConfig.getValue()
+                                    .dimension());
+                        WaypointImpl waypoint = new WaypointImpl(
+                            WaypointType.DEFAULT,
+                            mapDimension,
+                            globalPosConfig.getValue()
+                                .pos()).setName(name.getValue())
+                                    .setColor(
+                                        col.getValue()
+                                            .rgba());
+                        mapDimension.getWaypointManager()
+                            .add(waypoint);
                         refreshWidgets();
                     }
                 }).atMousePosition();
@@ -210,18 +231,26 @@ public class LargeMapScreen extends BaseScreen {
             movedToPlayer = false;
             return true;
         } else if (key.is(InputConstants.KEY_T)) {
-            Play2ServerNetworking.send(new TeleportFromMapPacket(regionPanel.blockPos().above(), regionPanel.blockY == HeightUtils.UNKNOWN, dimension.dimension));
+            Play2ServerNetworking.send(
+                new TeleportFromMapPacket(
+                    regionPanel.blockPos()
+                        .above(),
+                    regionPanel.blockY == HeightUtils.UNKNOWN,
+                    dimension.dimension));
             closeGui(false);
             return true;
         } else if (key.is(InputConstants.KEY_G) && InputConstants.isKeyDown(InputConstants.KEY_F3)) {
             FTBChunksClientConfig.CHUNK_GRID.toggle();
             FTBChunksClientConfig.saveNeeded();
-            dimension.getManager().updateAllRegions(false);
+            dimension.getManager()
+                .updateAllRegions(false);
             return true;
-        } else if (FTBChunksKeyMappings.MAP_KEY.matches(key.event().key())) {
-            closeGui(false);
-            return true;
-        }
+        } else if (FTBChunksKeyMappings.MAP_KEY.matches(
+            key.event()
+                .key())) {
+                    closeGui(false);
+                    return true;
+                }
 
         return false;
     }
@@ -256,11 +285,13 @@ public class LargeMapScreen extends BaseScreen {
             int my = getMouseY();
 
             if (scrollWidth > regionPanel.width) {
-                regionPanel.setScrollX(Math.clamp(regionPanel.getScrollX() + (prevMouseX - mx), 0, scrollWidth - regionPanel.width));
+                regionPanel.setScrollX(
+                    Math.clamp(regionPanel.getScrollX() + (prevMouseX - mx), 0, scrollWidth - regionPanel.width));
             }
 
             if (scrollHeight > regionPanel.height) {
-                regionPanel.setScrollY(Math.clamp(regionPanel.getScrollY() + (prevMouseY - my), 0, scrollHeight - regionPanel.height));
+                regionPanel.setScrollY(
+                    Math.clamp(regionPanel.getScrollY() + (prevMouseY - my), 0, scrollHeight - regionPanel.height));
             }
 
             prevMouseX = mx;
@@ -294,14 +325,17 @@ public class LargeMapScreen extends BaseScreen {
             if (item != null) {
                 return new ItemStack(item, 1, BlockKeys.meta(key)).getDisplayName();
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) {}
         return block.getLocalizedName();
     }
 
     @Override
     public void drawForeground(GuiGraphics graphics, Theme theme, int x, int y, int w, int h) {
-        String coords = "X: " + regionPanel.blockX + ", Y: " + (regionPanel.blockY == HeightUtils.UNKNOWN ? "??" : regionPanel.blockY) + ", Z: " + regionPanel.blockZ;
+        String coords = "X: " + regionPanel.blockX
+            + ", Y: "
+            + (regionPanel.blockY == HeightUtils.UNKNOWN ? "??" : regionPanel.blockY)
+            + ", Z: "
+            + regionPanel.blockZ;
 
         if (regionPanel.blockY != HeightUtils.UNKNOWN) {
             MapRegion region = dimension.getRegion(XZ.regionFromBlock(regionPanel.blockX, regionPanel.blockZ));
@@ -309,9 +343,12 @@ public class LargeMapScreen extends BaseScreen {
 
             if (data != null) {
                 int waterLightAndBiome = data.waterLightAndBiome[regionPanel.blockIndex] & 0xFFFF;
-                BiomeGenBase biome = dimension.getManager().getBiome(waterLightAndBiome);
-                ResourceLocation blockKey = dimension.getManager().getBlockKey(data.getBlockIndex(regionPanel.blockIndex));
-                // 1.7.10 biomes have a name, not a translation key; block names come from the block's item (per metadata)
+                BiomeGenBase biome = dimension.getManager()
+                    .getBiome(waterLightAndBiome);
+                ResourceLocation blockKey = dimension.getManager()
+                    .getBlockKey(data.getBlockIndex(regionPanel.blockIndex));
+                // 1.7.10 biomes have a name, not a translation key; block names come from the block's item (per
+                // metadata)
                 coords = coords + " | " + (biome == null ? "?" : biome.biomeName) + " | " + blockName(blockKey);
 
                 if ((waterLightAndBiome & (1 << 15)) != 0) {
@@ -322,7 +359,8 @@ public class LargeMapScreen extends BaseScreen {
 
         int coordsw = theme.getStringWidth(coords) / 2;
 
-        IconHelper.renderIcon(BACKGROUND_COLOR.withAlpha(150), graphics, x + (w - coordsw) / 2, y + h - 6, coordsw + 4, 6);
+        IconHelper
+            .renderIcon(BACKGROUND_COLOR.withAlpha(150), graphics, x + (w - coordsw) / 2, y + h - 6, coordsw + 4, 6);
         var poseStack = graphics.pose();
         poseStack.pushMatrix();
         poseStack.translate(x + (w - coordsw) / 2F + 2F, y + h - 5);
@@ -331,12 +369,21 @@ public class LargeMapScreen extends BaseScreen {
         poseStack.popMatrix();
 
         if (FTBChunksClientConfig.DEBUG_INFO.get()) {
-            long memory = MapManager.getInstance().map(MapManager::estimateMemoryUsage).orElse(0L);
+            long memory = MapManager.getInstance()
+                .map(MapManager::estimateMemoryUsage)
+                .orElse(0L);
 
-            String memoryUsage = "Estimated Memory Usage: " + StringUtils.formatDouble00(memory / 1024D / 1024D) + " MB";
+            String memoryUsage = "Estimated Memory Usage: " + StringUtils.formatDouble00(memory / 1024D / 1024D)
+                + " MB";
             int memoryUsagew = theme.getStringWidth(memoryUsage) / 2;
 
-            IconHelper.renderIcon(BACKGROUND_COLOR.withAlpha(150), graphics, x + (w - memoryUsagew) - 2, y, memoryUsagew + 4, 6);
+            IconHelper.renderIcon(
+                BACKGROUND_COLOR.withAlpha(150),
+                graphics,
+                x + (w - memoryUsagew) - 2,
+                y,
+                memoryUsagew + 4,
+                6);
 
             poseStack.pushMatrix();
             poseStack.translate(x + (w - memoryUsagew) - 1F, y + 1);
@@ -356,7 +403,8 @@ public class LargeMapScreen extends BaseScreen {
     }
 
     public static void refreshIconsIfOpen() {
-        if (Minecraft.getMinecraft().currentScreen instanceof ScreenWrapper sw && sw.getGui() instanceof LargeMapScreen lms) {
+        if (Minecraft.getMinecraft().currentScreen instanceof ScreenWrapper sw
+            && sw.getGui() instanceof LargeMapScreen lms) {
             lms.refreshIcons();
         }
     }
@@ -374,16 +422,22 @@ public class LargeMapScreen extends BaseScreen {
         // and rendered, taking up ~4MB RAM for region data plus ~2MB for its baked map texture)
 
         // possible memory that could be used
-        long potentialUsage = dimension.getLoadedRegions().size() * (MapManager.MEMORY_PER_REGION + MapManager.MEMORY_PER_REGION_TEXTURE);
+        long potentialUsage = dimension.getLoadedRegions()
+            .size() * (MapManager.MEMORY_PER_REGION + MapManager.MEMORY_PER_REGION_TEXTURE);
 
         // note: this not necessarily the amount of memory that can be allocated, but this is a
         // fairly fuzzy check anyway
-        long allocatedMemory = Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory();
-        long freeMem = Runtime.getRuntime().maxMemory() - allocatedMemory;
+        long allocatedMemory = Runtime.getRuntime()
+            .totalMemory()
+            - Runtime.getRuntime()
+                .freeMemory();
+        long freeMem = Runtime.getRuntime()
+            .maxMemory() - allocatedMemory;
 
         long ratio = freeMem / Math.max(1, potentialUsage);
 
-        FTBChunks.LOGGER.debug("large map: free mem = {}, potential usage = {}, ratio = {}", freeMem, potentialUsage, ratio);
+        FTBChunks.LOGGER
+            .debug("large map: free mem = {}, potential usage = {}, ratio = {}", freeMem, potentialUsage, ratio);
         if (ratio < 8) {
             return 64;
         } else if (ratio < 16) {
