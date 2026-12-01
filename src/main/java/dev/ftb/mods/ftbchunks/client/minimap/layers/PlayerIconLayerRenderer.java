@@ -13,19 +13,18 @@ import dev.ftb.mods.ftblibrary.icon.FaceIcon;
 import dev.ftb.mods.ftblibrary.modern.client.gui.GuiGraphics;
 import dev.ftb.mods.ftblibrary.modern.util.Mth;
 import net.minecraft.entity.player.EntityPlayer;
-import org.joml.Matrix3x2fStack;
 
 public enum PlayerIconLayerRenderer implements MinimapLayerRenderer {
     INSTANCE;
 
     @Override
-    public void extractLayer(GuiGraphics graphics, Matrix3x2fStack poseStack, MinimapRenderContext ctx) {
+    public void extractLayer(GuiGraphics graphics, GuiGraphics.Pose poseStack, MinimapRenderContext ctx) {
         EntityPlayer player = ClientUtils.getClientPlayer();
 
         // pointer icon at the map centre (player position)
         poseStack.pushMatrix();
         if (ctx.rotationLocked()) {
-            poseStack.rotate((player.getVisualRotationYInDegrees() + 180F) * Mth.DEG_TO_RAD);
+            poseStack.rotate((player.rotationYaw + 180F) * Mth.DEG_TO_RAD);
         }
         poseStack.scale(ctx.size() / 24F, ctx.size() / 24F);
 

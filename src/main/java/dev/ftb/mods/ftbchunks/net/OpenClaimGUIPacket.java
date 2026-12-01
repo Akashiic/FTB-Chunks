@@ -1,5 +1,6 @@
 package dev.ftb.mods.ftbchunks.net;
 
+import dev.ftb.mods.ftblibrary.modern.server.ServerCompat;
 import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
 import dev.ftb.mods.ftbchunks.client.gui.map.ChunkScreen;
 import dev.ftb.mods.ftblibrary.platform.network.PacketContext;
@@ -30,7 +31,7 @@ public record OpenClaimGUIPacket(UUID teamId) implements CustomPacketPayload {
     public static void handle(OpenClaimGUIPacket message, PacketContext context) {
         FTBTeamsAPI.api().getClientManager().getTeamByID(message.teamId).ifPresentOrElse(
                 ChunkScreen::openChunkScreen,
-                () -> context.player().sendSystemMessage(Component.translatable(
+                () -> ServerCompat.sendSystemMessage(context.player(), Component.translatable(
                         "ftbteams.team_not_found", message.teamId, ChatFormatting.RED))
         );
     }

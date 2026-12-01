@@ -1,5 +1,6 @@
 package dev.ftb.mods.ftbchunks.api.client.minimap;
 
+import net.minecraft.client.multiplayer.WorldClient;
 import dev.ftb.mods.ftbchunks.client.map.MapDimension;
 import dev.ftb.mods.ftblibrary.math.XZ;
 import net.minecraft.client.Minecraft;
@@ -26,12 +27,12 @@ public record MinimapComponentContext(
         return infoSettings.getOrDefault(infoComponent.id().toString(), "");
     }
 
-    public Level clientLevel() {
-        return Objects.requireNonNull(minecraft().level);
+    public WorldClient clientLevel() {
+        return Objects.requireNonNull(minecraft().theWorld);
     }
 
     public EntityPlayer clientPlayer() {
-        return Objects.requireNonNull(minecraft().player);
+        return Objects.requireNonNull(minecraft().thePlayer);
     }
 
     public Minecraft minecraft() {

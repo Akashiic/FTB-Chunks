@@ -10,7 +10,6 @@ import dev.ftb.mods.ftblibrary.icon.Color4I;
 import dev.ftb.mods.ftblibrary.icon.Icon;
 import dev.ftb.mods.ftblibrary.modern.client.gui.GuiGraphics;
 import dev.ftb.mods.ftblibrary.modern.util.Mth;
-import org.joml.Matrix3x2fStack;
 
 import java.util.List;
 
@@ -25,7 +24,7 @@ public enum CompassLayerRenderer implements MinimapLayerRenderer {
     );
 
     @Override
-    public void extractLayer(GuiGraphics graphics, Matrix3x2fStack poseStack, MinimapRenderContext ctx) {
+    public void extractLayer(GuiGraphics graphics, GuiGraphics.Pose poseStack, MinimapRenderContext ctx) {
         // compass letters at the 4 cardinal points
         float dist = ctx.size() / 2.2F;
         float ws = ctx.size() / 32F;

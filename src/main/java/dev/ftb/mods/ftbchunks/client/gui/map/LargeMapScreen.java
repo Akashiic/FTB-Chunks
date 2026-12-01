@@ -1,5 +1,9 @@
 package dev.ftb.mods.ftbchunks.client.gui.map;
 
+import org.lwjgl.opengl.Display;
+import org.lwjgl.input.Mouse;
+import net.minecraft.util.ResourceLocation;
+
 import dev.ftb.mods.ftblibrary.modern.client.Window;
 import dev.ftb.mods.ftblibrary.modern.client.InputConstants;
 import dev.ftb.mods.ftbchunks.FTBChunks;
@@ -36,7 +40,10 @@ import dev.ftb.mods.ftblibrary.modern.resources.ResourceKey;
 import dev.ftb.mods.ftblibrary.modern.util.Mth;
 import net.minecraft.entity.player.EntityPlayer;
 import dev.ftb.mods.ftblibrary.modern.world.level.Level;
-import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.biome.BiomeGenBase;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import dev.ftb.mods.ftbchunks.client.map.BlockKeys;
 import net.minecraft.block.Block;
 
 import java.util.ArrayList;
@@ -119,8 +126,8 @@ public class LargeMapScreen extends BaseScreen {
             regionPanel.resetScroll();
             regionPanel.scrollTo(sx, sy);
 
-            Minecraft.getMinecraft().mouseHandler.mouseGrabbed = true;
-            Minecraft.getMinecraft().mouseHandler.releaseMouse();
+            // upstream re-centres the cursor (MouseHandler#releaseMouse)
+            Mouse.setCursorPosition(Display.getWidth() / 2, Display.getHeight() / 2);
         }
     }
 
@@ -162,7 +169,7 @@ public class LargeMapScreen extends BaseScreen {
             prevMouseY = getMouseY();
             return true;
         } else if (button.isRight()) {
-            int fixedY = Math.max(regionPanel.blockY, ClientUtils.getClientLevel().getMinY());
+            int fixedY = Math.max(regionPanel.blockY, 0);
             final BlockPos pos = new BlockPos(regionPanel.blockX, fixedY, regionPanel.blockZ);
             GlobalPos globalPos = GlobalPos.of(dimension.dimension, pos);
             List<ContextMenuItem> list = new ArrayList<>();
@@ -206,12 +213,12 @@ public class LargeMapScreen extends BaseScreen {
             Play2ServerNetworking.send(new TeleportFromMapPacket(regionPanel.blockPos().above(), regionPanel.blockY == HeightUtils.UNKNOWN, dimension.dimension));
             closeGui(false);
             return true;
-        } else if (key.is(InputConstants.KEY_G) && InputConstants.isKeyDown(Window.get(), InputConstants.KEY_F3)) {
+        } else if (key.is(InputConstants.KEY_G) && InputConstants.isKeyDown(InputConstants.KEY_F3)) {
             FTBChunksClientConfig.CHUNK_GRID.toggle();
             FTBChunksClientConfig.saveNeeded();
             dimension.getManager().updateAllRegions(false);
             return true;
-        } else if (FTBChunksKeyMappings.MAP_KEY.matches(key.event())) {
+        } else if (FTBChunksKeyMappings.MAP_KEY.matches(key.event().key())) {
             closeGui(false);
             return true;
         }
@@ -234,7 +241,7 @@ public class LargeMapScreen extends BaseScreen {
         if (!movedToPlayer) {
             EntityPlayer p = ClientUtils.getClientPlayer();
             regionPanel.resetScroll();
-            regionPanel.scrollTo(p.getX() / 512D, p.getZ() / 512D);
+            regionPanel.scrollTo(p.posX / 512D, p.posZ / 512D);
             movedToPlayer = true;
         }
 
@@ -280,6 +287,18 @@ public class LargeMapScreen extends BaseScreen {
         }
     }
 
+    private static String blockName(ResourceLocation key) {
+        Block block = BlockKeys.block(key);
+        Item item = Item.getItemFromBlock(block);
+        try {
+            if (item != null) {
+                return new ItemStack(item, 1, BlockKeys.meta(key)).getDisplayName();
+            }
+        } catch (Exception ignored) {
+        }
+        return block.getLocalizedName();
+    }
+
     @Override
     public void drawForeground(GuiGraphics graphics, Theme theme, int x, int y, int w, int h) {
         String coords = "X: " + regionPanel.blockX + ", Y: " + (regionPanel.blockY == HeightUtils.UNKNOWN ? "??" : regionPanel.blockY) + ", Z: " + regionPanel.blockZ;
@@ -290,9 +309,10 @@ public class LargeMapScreen extends BaseScreen {
 
             if (data != null) {
                 int waterLightAndBiome = data.waterLightAndBiome[regionPanel.blockIndex] & 0xFFFF;
-                ResourceKey<Biome> biome = dimension.getManager().getBiomeKey(waterLightAndBiome);
-                Block block = dimension.getManager().getBlock(data.getBlockIndex(regionPanel.blockIndex));
-                coords = coords + " | " + I18n.format("biome." + biome.identifier().getResourceDomain() + "." + biome.identifier().getResourcePath()) + " | " + I18n.format(block.getDescriptionId());
+                BiomeGenBase biome = dimension.getManager().getBiome(waterLightAndBiome);
+                ResourceLocation blockKey = dimension.getManager().getBlockKey(data.getBlockIndex(regionPanel.blockIndex));
+                // 1.7.10 biomes have a name, not a translation key; block names come from the block's item (per metadata)
+                coords = coords + " | " + (biome == null ? "?" : biome.biomeName) + " | " + blockName(blockKey);
 
                 if ((waterLightAndBiome & (1 << 15)) != 0) {
                     coords += " (in water)";

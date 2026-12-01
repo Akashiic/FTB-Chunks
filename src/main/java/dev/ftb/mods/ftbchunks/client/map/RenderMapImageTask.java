@@ -1,6 +1,5 @@
 package dev.ftb.mods.ftbchunks.client.map;
 
-import com.mojang.blaze3d.platform.NativeImage;
 import dev.ftb.mods.ftbchunks.client.map.color.BlockColor;
 import dev.ftb.mods.ftbchunks.client.map.color.BlockColors;
 import dev.ftb.mods.ftbchunks.client.map.color.ColorUtils;
@@ -32,16 +31,16 @@ public class RenderMapImageTask implements MapTask {
 
 	public final MapRegion region;
 	private static final boolean exportImages = true;
-	private final Consumer<NativeImage> onFinished;
+	private final Consumer<MapImage> onFinished;
 
-	private final NativeImage regionImage;
+	private final MapImage regionImage;
 
-	public RenderMapImageTask(MapRegion r, Consumer<NativeImage> onFinished) {
+	public RenderMapImageTask(MapRegion r, Consumer<MapImage> onFinished) {
 		region = r;
 		this.onFinished = onFinished;
 
 		// Set up the canvas
-		regionImage = new NativeImage(NativeImage.Format.RGBA, 512, 512, true);
+		regionImage = new MapImage(512, 512);
 		regionImage.fillRect(0, 0, 512, 512, 0);
 	}
 
@@ -216,7 +215,6 @@ public class RenderMapImageTask implements MapTask {
 		float[] hsb = new float[3];
 		Team ownTeam = FTBTeamsAPI.api().getClientManager().selfTeam();
 		WorldClient level = Objects.requireNonNull(Minecraft.getMinecraft().theWorld);
-		BlockPos.MutableBlockPos blockPos = new BlockPos.MutableBlockPos();
 
 		MapMode mapMode = FTBChunksClientConfig.MAP_MODE.get();
 		int waterHeightFactor = FTBChunksClientConfig.WATER_HEIGHT_FACTOR.get();
@@ -283,7 +281,6 @@ public class RenderMapImageTask implements MapTask {
 							Color4I col;
 							int by = getHeight(mapMode, waterHeightFactor, data.waterLightAndBiome[index], data.height[index]);
 							boolean hasWater = ((data.waterLightAndBiome[index] >> 15) & 1) != 0;
-							blockPos.set(region.pos.x() * 512 + ax, by, region.pos.z() * 512 + az);
 
 							if (mapMode == MapMode.TOPOGRAPHY) {
 								col = ColorUtils.getTopographyPalette()[by + (hasWater ? 256 : 0)];
@@ -310,7 +307,7 @@ public class RenderMapImageTask implements MapTask {
 									col = getColor(blend, grass, ax, az).withAlpha(255).withTint(Color4I.BLACK.withAlpha(grassDarkness));
 								} else {
 									// This is unsafe but should be *mostly* fine
-									col = blockColor.getBlockColor(level, blockPos).withAlpha(255);
+									col = blockColor.getBlockColor(level, new BlockPos(region.pos.x() * 512 + ax, by, region.pos.z() * 512 + az)).withAlpha(255);
 								}
 
 								if (mapMode == MapMode.NIGHT) {

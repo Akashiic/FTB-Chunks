@@ -5,18 +5,18 @@ import dev.ftb.mods.ftbchunks.api.client.minimap.MinimapComponentContext;
 import dev.ftb.mods.ftbchunks.api.client.minimap.MinimapInfoComponent;
 import dev.ftb.mods.ftblibrary.modern.client.gui.Font;
 import dev.ftb.mods.ftblibrary.modern.client.gui.GuiGraphics;
-import net.minecraft.core.Holder;
 import dev.ftb.mods.ftblibrary.modern.network.chat.Component;
 import net.minecraft.util.ResourceLocation;
-import dev.ftb.mods.ftblibrary.modern.resources.ResourceKey;
-import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.biome.BiomeGenBase;
+import net.minecraft.util.MathHelper;
 import org.jspecify.annotations.Nullable;
 
 public class BiomeComponent implements MinimapInfoComponent {
     public static final ResourceLocation ID = FTBChunksAPI.id("biome");
 
+    // 1.7.10 biomes have a name, not a translation key
     @Nullable
-    private ResourceKey<Biome> biomeKey;
+    private String biomeName;
 
     @Override
     public ResourceLocation id() {
@@ -25,17 +25,19 @@ public class BiomeComponent implements MinimapInfoComponent {
 
     @Override
     public void render(MinimapComponentContext context, GuiGraphics graphics, Font font) {
-        if (biomeKey != null) {
-            var biome = Component.translatable("biome." + biomeKey.identifier().getResourceDomain() + "." + biomeKey.identifier().getResourcePath());
-            drawCenteredText(context.minecraft().font, graphics, "ftbchunks.minimap.biome", biome, 0);
+        if (biomeName != null) {
+            var biome = Component.literal(biomeName);
+            drawCenteredText(Font.get(), graphics, "ftbchunks.minimap.biome", biome, 0);
         }
     }
 
     @Override
     public boolean shouldRender(MinimapComponentContext context) {
-        Holder<Biome> biome = context.clientLevel().getBiome(context.clientPlayer().blockPosition());
-        if (biome.unwrapKey().isPresent()) {
-            biomeKey = biome.unwrapKey().get();
+        int x = MathHelper.floor_double(context.clientPlayer().posX);
+        int z = MathHelper.floor_double(context.clientPlayer().posZ);
+        BiomeGenBase biome = context.clientLevel().getBiomeGenForCoords(x, z);
+        if (biome != null && biome.biomeName != null) {
+            biomeName = biome.biomeName;
             return true;
         }
 

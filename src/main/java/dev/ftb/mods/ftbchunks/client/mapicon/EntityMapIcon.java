@@ -1,5 +1,8 @@
 package dev.ftb.mods.ftbchunks.client.mapicon;
 
+import dev.ftb.mods.ftbchunks.util.EntityTypeKeys;
+import dev.ftb.mods.ftblibrary.modern.network.chat.VanillaComponents;
+import net.minecraft.entity.player.EntityPlayer;
 import dev.ftb.mods.ftbchunks.api.client.icon.MapIcon;
 import dev.ftb.mods.ftbchunks.api.client.icon.MapType;
 import dev.ftb.mods.ftbchunks.config.FTBChunksClientConfig;
@@ -14,13 +17,11 @@ import dev.ftb.mods.ftblibrary.icon.EntityImageIcon;
 import dev.ftb.mods.ftblibrary.icon.Icon;
 import dev.ftb.mods.ftblibrary.util.TooltipList;
 import dev.ftb.mods.ftblibrary.modern.client.gui.GuiGraphics;
-import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.entity.EntityOtherPlayerMP;
 import net.minecraft.client.entity.EntityClientPlayerMP;
-import net.minecraft.core.registries.BuiltInRegistries;
 import dev.ftb.mods.ftblibrary.modern.util.Mth;
 import net.minecraft.entity.Entity;
 import dev.ftb.mods.ftblibrary.modern.world.phys.Vec3;
-import org.joml.Matrix3x2fStack;
 
 public class EntityMapIcon implements MapIcon {
     private final Entity entity;
@@ -41,36 +42,41 @@ public class EntityMapIcon implements MapIcon {
 
     @Override
     public Vec3 getPos(float partialTick) {
-        return partialTick >= 1F ? entity.position() : entity.getPosition(partialTick);
+        return partialTick >= 1F ? Vec3.position(entity) : Vec3.position(entity, partialTick);
     }
 
     @Override
     public boolean isVisible(MapType mapType, double distanceToPlayer, boolean outsideVisibleArea) {
         return !mapType.isWorldIcon()
-                && (entity instanceof AbstractClientPlayer || !outsideVisibleArea)
-                && FTBChunksClientConfig.ENTITY_ICON.get().getOrDefault(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString(), true);
+                && (entity instanceof EntityPlayer || !outsideVisibleArea)
+                && isEnabledInConfig();
+    }
+
+    private boolean isEnabledInConfig() {
+        String key = EntityTypeKeys.key(entity);
+        return key == null || FTBChunksClientConfig.ENTITY_ICON.get().getOrDefault(key, true);
     }
 
     @Override
     public double getIconScale(MapType mapType) {
-        boolean largeIcons = entity instanceof AbstractClientPlayer || !mapType.isMinimap() || FTBChunksClientConfig.MINIMAP_LARGE_ENTITIES.get();
-        double scale = EntityIconLoader.getSettings(entity.getType()).map(EntityIconSettings::scale).orElse(1D);
+        boolean largeIcons = entity instanceof EntityPlayer || !mapType.isMinimap() || FTBChunksClientConfig.MINIMAP_LARGE_ENTITIES.get();
+        double scale = EntityIconLoader.getSettings(entity.getClass()).map(EntityIconSettings::scale).orElse(1D);
         return largeIcons ? scale : scale / 1.5D;
     }
 
     @Override
     public boolean isZoomDependant(MapType mapType) {
-        return !(entity instanceof AbstractClientPlayer);
+        return !(entity instanceof EntityPlayer);
     }
 
     @Override
     public int getPriority() {
-        return entity instanceof EntityClientPlayerMP ? 150 : entity instanceof AbstractClientPlayer ? 100 : 0;
+        return entity instanceof EntityClientPlayerMP ? 150 : entity instanceof EntityPlayer ? 100 : 0;
     }
 
     @Override
     public void addTooltip(TooltipList list) {
-        list.add(entity.getName());
+        list.add(VanillaComponents.fromVanilla(entity.func_145748_c_())); // getFormattedCommandSenderName
     }
 
     @Override
@@ -85,12 +91,12 @@ public class EntityMapIcon implements MapIcon {
 
     @Override
     public void draw(MapType mapType, GuiGraphics graphics, int x, int y, int w, int h, boolean outsideVisibleArea, int iconAlpha) {
-        Matrix3x2fStack poseStack = graphics.pose();
+        GuiGraphics.Pose poseStack = graphics.pose();
         poseStack.pushMatrix();
         poseStack.translate(x, y);
         if (entity instanceof EntityClientPlayerMP player) {
             poseStack.translate(w / 2f, h / 2f);
-            poseStack.rotate((player.getVisualRotationYInDegrees() + 180F) * Mth.DEG_TO_RAD);
+            poseStack.rotate((player.rotationYaw + 180F) * Mth.DEG_TO_RAD);
             poseStack.translate(-w / 2f, -h / 2f);
         }
         poseStack.scale(w / 18F, h / 18F);

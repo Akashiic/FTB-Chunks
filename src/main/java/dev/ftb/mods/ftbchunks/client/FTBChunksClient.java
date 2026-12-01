@@ -1,5 +1,11 @@
 package dev.ftb.mods.ftbchunks.client;
 
+import java.lang.reflect.Field;
+import cpw.mods.fml.relauncher.ReflectionHelper;
+import dev.ftb.mods.ftblibrary.client.util.OverlayMessages;
+import dev.ftb.mods.ftblibrary.modern.client.gui.Font;
+import dev.ftb.mods.ftblibrary.modern.world.phys.Vec3;
+
 import net.minecraft.world.World;
 import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
 import dev.ftb.mods.ftbchunks.api.client.event.AddMapIconEvent;
@@ -32,10 +38,10 @@ import dev.ftb.mods.ftblibrary.icon.Icon;
 import dev.ftb.mods.ftblibrary.math.XZ;
 import dev.ftb.mods.ftblibrary.platform.client.PlatformClient;
 import dev.ftb.mods.ftblibrary.modern.ChatFormatting;
-import net.minecraft.client.DeltaTracker;
+import dev.ftb.mods.ftblibrary.modern.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import dev.ftb.mods.ftblibrary.modern.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.GuiIngameMenu;
 import net.minecraft.client.gui.GuiScreen;
 import dev.ftb.mods.ftblibrary.modern.core.BlockPos;
 import dev.ftb.mods.ftblibrary.modern.core.GlobalPos;
@@ -44,10 +50,9 @@ import net.minecraft.util.ResourceLocation;
 import dev.ftb.mods.ftblibrary.modern.util.Mth;
 import dev.ftb.mods.ftblibrary.modern.util.Util;
 import net.minecraft.entity.Entity;
-import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.entity.monster.IMob;
 import net.minecraft.entity.player.EntityPlayer;
 import dev.ftb.mods.ftblibrary.modern.world.level.Level;
-import org.joml.Matrix3x2fStack;
 
 import java.util.Objects;
 import java.util.Optional;
@@ -57,7 +62,25 @@ import java.util.concurrent.Executors;
 public enum FTBChunksClient {
     INSTANCE;
 
-    public static final ExecutorService MAP_EXECUTOR = Executors.newSingleThreadExecutor();
+    public static final ExecutorService MAP_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "FTB Chunks map");
+        t.setDaemon(true);
+        return t;
+    });
+
+    private static Field debugFpsField;
+
+    /// Frames per second (1.7.10 keeps it in a private static field of Minecraft).
+    public static int getFps() {
+        try {
+            if (debugFpsField == null) {
+                debugFpsField = ReflectionHelper.findField(Minecraft.class, "debugFPS", "field_71470_ab");
+            }
+            return debugFpsField.getInt(null);
+        } catch (Exception e) {
+            return 0;
+        }
+    }
 
     private static final ResourceLocation BUTTON_ID_MAP = FTBChunksAPI.id("open_gui");
     private static final ResourceLocation BUTTON_ID_CLAIM = FTBChunksAPI.id("open_claim_gui");
@@ -94,27 +117,27 @@ public enum FTBChunksClient {
         FTBCUtils.postMinYEvent(true);
     }
 
-    private static void renderTestMinimapLayer(GuiGraphics graphics, Matrix3x2fStack poseStack, MinimapRenderContext ctx) {
+    private static void renderTestMinimapLayer(GuiGraphics graphics, GuiGraphics.Pose poseStack, MinimapRenderContext ctx) {
         // only in dev mode: testing minimap layer registration event
-        if (ClientUtils.getClientPlayer().isCrouching()) {
+        if (ClientUtils.getClientPlayer().isSneaking()) {
             poseStack.pushMatrix();
             poseStack.translate(-ctx.size() / 2f + 2, -ctx.size() / 2f + 2);
             poseStack.scale(ctx.scale() / 2f);
-            graphics.text(Minecraft.getMinecraft().fontRenderer, "Crouch!", 0, 0, 0xFF80FF80);
+            graphics.text(Font.get(), "Crouch!", 0, 0, 0xFF80FF80);
             poseStack.popMatrix();
         }
     }
 
     public void onWaypointManagerAvailable(WaypointManagerAvailableEvent.Data event) {
         // only in dev mode: testing transient waypoints
-        if (ClientUtils.getClientLevel().dimension().equals(Level.OVERWORLD)) {
+        if (Level.dimension(ClientUtils.getClientLevel()).equals(Level.OVERWORLD)) {
             event.manager().addTransientWaypointAt(new BlockPos(0, 65, 0), "Transient Dev-Mode Waypoint").setColor(0x808080);
         }
     }
 
     public void onPlayerQuit() {
         // Note: on Fabric, this gets called on a network thread
-        Minecraft.getMinecraft().schedule(MapManager::shutdown);
+        Minecraft.getMinecraft().func_152344_a(MapManager::shutdown);
         ColorUtils.cleanup();
     }
 
@@ -157,14 +180,14 @@ public enum FTBChunksClient {
 
     public void onRenderHUD(GuiGraphics graphics, DeltaTracker tickDelta) {
         if (FTBChunksClientConfig.IN_WORLD_WAYPOINTS.get()) {
-            inWorldIconRenderer.renderInWorldIcons(graphics, tickDelta, ClientUtils.getClientPlayer().position(), minimapRenderer.getMapIcons());
+            inWorldIconRenderer.renderInWorldIcons(graphics, tickDelta, Vec3.position(ClientUtils.getClientPlayer()), minimapRenderer.getMapIcons());
         }
 
         minimapRenderer.render(graphics, tickDelta);
     }
 
     public void onGuiInit(GuiScreen screen) {
-        if (screen instanceof PauseScreen) {
+        if (screen instanceof GuiIngameMenu) {
             nextRegionSave = System.currentTimeMillis() + 60000L;
             MapManager.getInstance().ifPresent(MapManager::saveAllRegions);
         }
@@ -189,7 +212,7 @@ public enum FTBChunksClient {
             }
 
             int releaseInterval = FTBChunksClientConfig.REGION_RELEASE_TIME.get();
-            if (releaseInterval > 0 && level.getGameTime() % (releaseInterval * 20L) == 0) {
+            if (releaseInterval > 0 && level.getTotalWorldTime() % (releaseInterval * 20L) == 0) {
                 manager.releaseStaleRegionData(releaseInterval * 1000L);
             }
 
@@ -204,13 +227,13 @@ public enum FTBChunksClient {
             }
 
             MapDimension.getCurrent().ifPresent(dim -> {
-                if (dim.dimension != mc.theWorld.dimension()) {
+                if (!dim.dimension.equals(Level.dimension(mc.theWorld))) {
                     MapDimension.clearCurrentDimension();
                     longRangePlayerTracker.clear();
                 }
             });
 
-            if (mc.thePlayer != null && mc.thePlayer.tickCount % 20 == 0) {
+            if (mc.thePlayer != null && mc.thePlayer.ticksExisted % 20 == 0) {
                 maybeClearDeathpoint(mc.thePlayer);
 
                 if (clientConfigSavePending) {
@@ -230,7 +253,7 @@ public enum FTBChunksClient {
             manager.updateAllRegions(false);
 
             MapDimension.getCurrent().ifPresent(dim ->
-                    FTBChunksClient.INSTANCE.getMinimapRenderer().refreshMinimapTextureNow(ClientUtils.getClientPlayer().position(), dim)
+                    FTBChunksClient.INSTANCE.getMinimapRenderer().refreshMinimapTextureNow(Vec3.position(ClientUtils.getClientPlayer()), dim)
             );
         });
     }
@@ -251,29 +274,29 @@ public enum FTBChunksClient {
         }
 
         if (FTBChunksClientConfig.MINIMAP_ENTITIES.get()) {
-            for (Entity entity : mc.theWorld.entitiesForRendering()) {
+            for (Entity entity : mc.theWorld.loadedEntityList) {
                 if (!EntityIconUtils.shouldEntityRender(entity, mc.thePlayer)) {
                     continue;
                 }
 
                 Icon<?> icon = FTBChunksClientConfig.MINIMAP_ENTITY_HEADS.get() ?
                         EntityIconLoader.getIcon(entity) :
-                        (entity instanceof Enemy ? EntityIconLoader.HOSTILE : EntityIconLoader.NORMAL);
-                Optional<EntityIconLoader.EntityIconSettings> settings = EntityIconLoader.getSettings(entity.getType());
+                        (entity instanceof IMob ? EntityIconLoader.HOSTILE : EntityIconLoader.NORMAL);
+                Optional<EntityIconLoader.EntityIconSettings> settings = EntityIconLoader.getSettings(entity.getClass());
                 if (settings.isEmpty()) {
                     continue;
                 }
                 EntityIconLoader.WidthHeight wh = settings.get().widthHeight();
 
                 if (!icon.isEmpty()) {
-                    if (FTBChunksClientConfig.ONLY_SURFACE_ENTITIES.get() && !mc.theWorld.dimensionType().hasCeiling()) {
-                        int x = Mth.floor(entity.getX());
-                        int z = Mth.floor(entity.getZ());
+                    if (FTBChunksClientConfig.ONLY_SURFACE_ENTITIES.get() && !mc.theWorld.provider.hasNoSky) {
+                        int x = Mth.floor(entity.posX);
+                        int z = Mth.floor(entity.posZ);
                         MapRegion region = mapDimension.getRegion(XZ.regionFromBlock(x, z));
                         MapRegionData data = region.getData();
                         if (data != null) {
                             int y = data.height[(x & 511) + (z & 511) * 512];
-                            if (entity.getY() >= y - 10) {
+                            if (entity.posY >= y - 10) {
                                 event.add(new EntityMapIcon(entity, icon, wh));
                             }
                         }
@@ -285,9 +308,9 @@ public enum FTBChunksClient {
         }
 
         if (FTBChunksClientConfig.MINIMAP_PLAYER_HEADS.get()) {
-            if (mc.theWorld.players().size() > 1) {
-                for (EntityPlayer player : mc.theWorld.players()) {
-                    if (player == mc.thePlayer || player.isInvisibleTo(mc.thePlayer) || !VisibleClientPlayers.isPlayerVisible(player)) {
+            if (mc.theWorld.playerEntities.size() > 1) {
+                for (EntityPlayer player : mc.theWorld.playerEntities) {
+                    if (player == mc.thePlayer || player.isInvisibleToPlayer(mc.thePlayer) || !VisibleClientPlayers.isPlayerVisible(player)) {
                         continue;
                     }
 
@@ -333,7 +356,7 @@ public enum FTBChunksClient {
                     if (wp.getDistanceSq(player) < maxDist * maxDist) {
                         wpm.remove(wp);
                         wpm.getNearestDeathpoint(player).ifPresent(wp1 -> wp1.setHidden(false));
-                        player.sendOverlayMessage(Component.translatable("ftbchunks.deathpoint_removed", wp.getDisplayName()).withStyle(ChatFormatting.YELLOW));
+                        OverlayMessages.show(Component.translatable("ftbchunks.deathpoint_removed", wp.getDisplayName()).withStyle(ChatFormatting.YELLOW));
                     }
                 });
             }

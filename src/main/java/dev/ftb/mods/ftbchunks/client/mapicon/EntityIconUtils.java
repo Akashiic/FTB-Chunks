@@ -1,38 +1,35 @@
 package dev.ftb.mods.ftbchunks.client.mapicon;
 
+import dev.ftb.mods.ftbchunks.util.EntityTypeKeys;
 import dev.ftb.mods.ftbchunks.config.FTBChunksClientConfig;
 import dev.ftb.mods.ftblibrary.icon.EntityIconLoader;
 import dev.ftb.mods.ftblibrary.icon.EntityIconLoader.EntityIconSettings;
-import net.minecraft.core.registries.BuiltInRegistries;
-import dev.ftb.mods.ftblibrary.modern.resources.ResourceKey;
 import net.minecraft.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.entity.player.EntityPlayer;
 
 public class EntityIconUtils {
-    public static boolean canTypeRender(EntityType<?> type) {
-        return type != EntityType.PLAYER && EntityIconLoader.getSettings(type).isPresent();
+    public static boolean canTypeRender(Class<? extends Entity> type) {
+        return !EntityPlayer.class.isAssignableFrom(type) && EntityIconLoader.getSettings(type).isPresent();
     }
 
     public static boolean shouldEntityRender(Entity entity, EntityPlayer player) {
-        if (!canTypeRender(entity.getType()) || entity.isInvisibleTo(player)) {
+        if (!canTypeRender(entity.getClass()) || entity.isInvisibleToPlayer(player)) {
             return false;
         }
 
-        return BuiltInRegistries.ENTITY_TYPE.getResourceKey(entity.getType())
-                .map(key -> isIconEnabled(key, entity.getType()))
-                .orElse(false);
+        String key = EntityTypeKeys.key(entity);
+        return key != null && isIconEnabled(key, entity.getClass());
     }
 
-    private static boolean isIconEnabled(ResourceKey<EntityType<?>> key, EntityType<?> type) {
-        if (!FTBChunksClientConfig.ENTITY_ICON.get().containsKey(key.identifier().toString())) {
+    private static boolean isIconEnabled(String key, Class<? extends Entity> type) {
+        if (!FTBChunksClientConfig.ENTITY_ICON.get().containsKey(key)) {
             // entity not listed in the config (most likely a new mod was added) - get its defaults if possible
             EntityIconSettings settings = EntityIconLoader.getSettings(type).orElse(EntityIconSettings.legacy());
-            FTBChunksClientConfig.ENTITY_ICON.get().put(key.identifier().toString(), settings.defaultEnabled());
+            FTBChunksClientConfig.ENTITY_ICON.get().put(key, settings.defaultEnabled());
             FTBChunksClientConfig.saveNeeded();
             return settings.defaultEnabled();
         } else {
-            return FTBChunksClientConfig.ENTITY_ICON.get().get(key.identifier().toString());
+            return FTBChunksClientConfig.ENTITY_ICON.get().get(key);
         }
     }
 }

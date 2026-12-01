@@ -2,7 +2,7 @@ package dev.ftb.mods.ftbchunks.api.client.minimap;
 
 import dev.ftb.mods.ftbchunks.api.client.icon.MapIcon;
 import dev.ftb.mods.ftblibrary.util.PanelPositioning;
-import net.minecraft.client.DeltaTracker;
+import dev.ftb.mods.ftblibrary.modern.client.DeltaTracker;
 import dev.ftb.mods.ftblibrary.modern.world.phys.Vec3;
 
 import java.util.Collection;

@@ -1,7 +1,6 @@
 package dev.ftb.mods.ftbchunks.client.map.color;
 
 import dev.ftb.mods.ftblibrary.icon.Color4I;
-import net.minecraft.client.renderer.BiomeColors;
 import dev.ftb.mods.ftblibrary.modern.util.Mth;
 import org.jspecify.annotations.Nullable;
 
@@ -12,10 +11,11 @@ public class BlockColors {
 
 	public static final BlockColor ERROR = register("error",
 			(_, _) -> Color4I.RED);
+	// (upstream averages the biome colour around the block; the map blends the stored per-block tints instead)
 	public static final BlockColor FOLIAGE = register("foliage",
-			(level, pos) -> Color4I.rgb(BiomeColors.getAverageFoliageColor(level, pos)));
+			(level, pos) -> Color4I.rgb(level.getBiomeGenForCoords(pos.getX(), pos.getZ()).getBiomeFoliageColor(pos.getX(), pos.getY(), pos.getZ())));
 	public static final BlockColor GRASS = register("grass",
-			(level, pos) -> Color4I.rgb(BiomeColors.getAverageGrassColor(level, pos)));
+			(level, pos) -> Color4I.rgb(level.getBiomeGenForCoords(pos.getX(), pos.getZ()).getBiomeGrassColor(pos.getX(), pos.getY(), pos.getZ())));
 	public static final BlockColor DYNAMIC = register("dynamic", DynamicBlockColor.INSTANCE);
 	public static final BlockColor IGNORED = register("ignored", IgnoredBlockColor.INSTANCE);
 	public static final BlockColor BOP_RAINBOW = register("bop_rainbow",

@@ -20,7 +20,7 @@ public class PointerIcon implements MapIcon {
     @Override
     public Vec3 getPos(float partialTick) {
         EntityPlayer player = ClientUtils.getClientPlayer();
-        return partialTick >= 1F ? player.position() : player.getPosition(partialTick);
+        return partialTick >= 1F ? Vec3.position(player) : Vec3.position(player, partialTick);
     }
 
     @Override
@@ -40,7 +40,7 @@ public class PointerIcon implements MapIcon {
         graphics.pose().translate(x + w / 2f, y + h / 2f);
         float scale = mapType == MapType.LARGE_MAP ? 2.5F : 2F;
         graphics.pose().scale(scale, scale);
-        graphics.pose().rotate((player.getYRot() + 180F) * Mth.DEG_TO_RAD);
+        graphics.pose().rotate((player.rotationYaw + 180F) * Mth.DEG_TO_RAD);
         IconHelper.renderIcon(POINTER, graphics, - w / 2, -h / 2, w, h);
         graphics.pose().popMatrix();
     }

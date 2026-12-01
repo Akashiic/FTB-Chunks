@@ -26,13 +26,6 @@ public class MapTileWidget extends Widget {
 			return;
 		}
 
-		graphics.blit(regionTexture,
-			x, y,
-			0f, 0f,
-			w, h,
-			w, h,
-			w, h,
-			Color4I.WHITE.rgba()
-		);
+		graphics.blit(regionTexture, x, y, x + w, y + h, 0F, 1F, 0F, 1F, Color4I.WHITE.rgba());
 	}
 }

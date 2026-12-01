@@ -723,9 +723,9 @@ public class ChunkTeamDataImpl implements ChunkTeamData {
 			ClaimedChunk chunk = getManager().getChunk(new ChunkDimPos(player));
 			if (hasChunkChanged(chunk)) {
 				if (chunk != null) {
-					player.sendOverlayMessage(chunk.getTeamData().getTeam().getColoredName());
+					ServerCompat.displayClientMessage(player, chunk.getTeamData().getTeam().getColoredName(), true);
 				} else {
-					player.sendOverlayMessage(Component.translatable("wilderness").withStyle(ChatFormatting.DARK_GREEN));
+					ServerCompat.displayClientMessage(player, Component.translatable("wilderness").withStyle(ChatFormatting.DARK_GREEN), true);
 				}
 			}
 			prevChunkX = chunkX;

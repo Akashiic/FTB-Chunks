@@ -38,9 +38,9 @@ public class ZoneInfoComponent implements MinimapInfoComponent {
         String setting = context.getSetting(this);
 
         if (team != null) {
-            drawCenteredText(context.minecraft().font, graphics, team.getColoredName(), 0);
+            drawCenteredText(Font.get(), graphics, team.getColoredName(), 0);
         } else if (setting.equals(ShowWilderness.SHOW_WILDERNESS.name())) {
-            drawCenteredText(context.minecraft().font, graphics, WILDERNESS, 0);
+            drawCenteredText(Font.get(), graphics, WILDERNESS, 0);
         }
     }
 

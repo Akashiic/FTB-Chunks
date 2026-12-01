@@ -1,5 +1,8 @@
 package dev.ftb.mods.ftbchunks.client.gui;
 
+import dev.ftb.mods.ftblibrary.modern.core.BlockPos;
+import dev.ftb.mods.ftblibrary.client.util.OverlayMessages;
+import dev.ftb.mods.ftblibrary.modern.world.level.Level;
 import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
 import dev.ftb.mods.ftbchunks.client.FTBChunksClient;
 import dev.ftb.mods.ftblibrary.client.config.editable.EditableColor;
@@ -55,7 +58,7 @@ public class WaypointAddScreen extends BaseScreen {
                             .ifPresent(mgr -> mgr.removeWaypointAt(waypointLocation.pos()));
                 }
                 FTBChunksClient.addWaypoint(name.getValue(), globalPosConfig.getValue(), color.getValue().rgba()).ifPresent(wp ->
-                        ClientUtils.getClientPlayer().sendOverlayMessage(
+                        OverlayMessages.show(
                                 Component.translatable("ftbchunks.waypoint_added",
                                         wp.getDisplayName().copy().withStyle(ChatFormatting.YELLOW)
                                 )));

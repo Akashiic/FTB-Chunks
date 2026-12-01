@@ -75,7 +75,7 @@ public class WaypointShareMenu {
 
         @Override
         protected void doAccept() {
-            List<UUID> toShare = selectedProfiles.stream().map(GameProfile::id).toList();
+            List<UUID> toShare = selectedProfiles.stream().map(GameProfile::getId).toList();
             if (!toShare.isEmpty()) {
                 shareWaypoint(waypoint, ShareWaypointPacket.ShareType.PLAYER, toShare);
             }

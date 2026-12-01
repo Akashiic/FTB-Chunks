@@ -1,5 +1,6 @@
 package dev.ftb.mods.ftbchunks.client.mapicon;
 
+import dev.ftb.mods.ftblibrary.modern.client.gui.Font;
 import dev.ftb.mods.ftblibrary.modern.server.ServerCompat;
 import dev.ftb.mods.ftblibrary.modern.client.InputConstants;
 import dev.ftb.mods.ftbchunks.api.client.icon.MapType;
@@ -139,7 +140,7 @@ public class WaypointMapIcon extends StaticMapIcon implements WaypointIcon {
         }));
 
         if (ServerCompat.hasPermission(player, Permissions.COMMANDS_GAMEMASTER)) {
-            contextMenu.add(new ContextMenuItem(Component.translatable("ftbchunks.gui.teleport"), ItemIcon.ofItem(Items.ENDER_PEARL), b -> {
+            contextMenu.add(new ContextMenuItem(Component.translatable("ftbchunks.gui.teleport"), ItemIcon.ofItem(Items.ender_pearl), b -> {
                 Play2ServerNetworking.send(new TeleportFromMapPacket(waypoint.getPos().above(), false, waypoint.getDimension()));
                 screen.closeGui(false);
             }));
@@ -203,13 +204,13 @@ public class WaypointMapIcon extends StaticMapIcon implements WaypointIcon {
         if (!outsideVisibleArea && mapType.isWorldIcon()) {
             EntityPlayer player = ClientUtils.getClientPlayer();
             Minecraft mc = Minecraft.getMinecraft();
-            String ds = Mth.ceil(MathUtils.dist(pos.x, pos.y, pos.z, player.getX(), player.getY(), player.getZ())) + " m";
-            int nw = mc.fontRenderer.width(waypoint.getDisplayName());
-            int dw = mc.fontRenderer.width(ds);
+            String ds = Mth.ceil(MathUtils.dist(pos.x, pos.y, pos.z, player.posX, player.posY, player.posZ)) + " m";
+            int nw = Font.get().width(waypoint.getDisplayName());
+            int dw = Font.get().width(ds);
             IconHelper.renderIcon(Color4I.DARK_GRAY.withAlpha(200), graphics, x + (w - nw) / 2 - 2, y - 14, nw + 4, 12);
             IconHelper.renderIcon(Color4I.DARK_GRAY.withAlpha(200), graphics, x + (w - dw) / 2 - 2, y + 18, dw + 4, 12);
-            graphics.text(mc.fontRenderer, waypoint.getDisplayName(), x + (w - nw) / 2, y - 12, 0xFFFFFFFF, true);
-            graphics.text(mc.fontRenderer, ds, x + (w - dw) / 2, y + 20, 0xFFFFFFFF, true);
+            graphics.text(Font.get(), waypoint.getDisplayName(), x + (w - nw) / 2, y - 12, 0xFFFFFFFF, true);
+            graphics.text(Font.get(), ds, x + (w - dw) / 2, y + 20, 0xFFFFFFFF, true);
         }
     }
 }

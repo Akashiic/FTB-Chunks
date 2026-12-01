@@ -10,7 +10,7 @@ import dev.ftb.mods.ftblibrary.modern.core.BlockPos;
 import dev.ftb.mods.ftblibrary.modern.world.level.ChunkPos;
 import dev.ftb.mods.ftblibrary.modern.world.level.Level;
 import net.minecraft.world.chunk.Chunk;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.chunk.EmptyChunk;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -43,7 +43,7 @@ public class RerenderTracker {
         World level = Minecraft.getMinecraft().theWorld;
 
         if (level != null) {
-            Chunk chunkAccess = level.getChunk(pos.x(), pos.z(), ChunkStatus.FULL, false);
+            Chunk chunkAccess = loadedChunk(level, pos.x(), pos.z());
             if (chunkAccess != null) {
                 FTBChunksClient.MAP_EXECUTOR.execute(new ChunkUpdateTask(manager, level, chunkAccess, pos));
             }
@@ -53,13 +53,22 @@ public class RerenderTracker {
     public void run(World level, MapManager manager) {
         if (!rerenderCache.isEmpty()) {
             rerenderCache.forEach((chunkPos, blocks) -> {
-                    Chunk chunkAccess = level.getChunk(chunkPos.x(), chunkPos.z(), ChunkStatus.FULL, false);
+                    Chunk chunkAccess = loadedChunk(level, chunkPos.x(), chunkPos.z());
                     if (chunkAccess != null) {
                         FTBChunksClient.MAP_EXECUTOR.execute(new ChunkUpdateTask(manager, level, chunkAccess, chunkPos, blocks.toIntArray()));
                     }
             });
             rerenderCache.clear();
         }
+    }
+
+    /// The chunk if the client has it (1.7.10's client provider hands out an empty chunk otherwise).
+    private static Chunk loadedChunk(World level, int x, int z) {
+        if (!level.getChunkProvider().chunkExists(x, z)) {
+            return null;
+        }
+        Chunk chunk = level.getChunkFromChunkCoords(x, z);
+        return chunk instanceof EmptyChunk || !chunk.isChunkLoaded ? null : chunk;
     }
 
     public void clear() {

@@ -8,23 +8,18 @@ import dev.ftb.mods.ftbchunks.client.FTBChunksClient;
 import dev.ftb.mods.ftbchunks.client.map.color.BlockColor;
 import dev.ftb.mods.ftbchunks.client.map.color.BlockColors;
 import dev.ftb.mods.ftbchunks.config.FTBChunksClientConfig;
-import dev.ftb.mods.ftbchunks.core.BiomeFTBC;
 import dev.ftb.mods.ftblibrary.math.ChunkDimPos;
 import dev.ftb.mods.ftblibrary.platform.Platform;
 import dev.ftb.mods.ftbteams.api.Team;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import net.minecraft.world.biome.BiomeGenBase;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
-import net.minecraft.core.Holder;
-import net.minecraft.core.Registry;
-import net.minecraft.core.registries.BuiltInRegistries;
 import dev.ftb.mods.ftblibrary.modern.core.registries.Registries;
 import net.minecraft.util.ResourceLocation;
 import dev.ftb.mods.ftblibrary.modern.resources.ResourceKey;
 import dev.ftb.mods.ftblibrary.modern.world.level.Level;
-import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.block.Block;
-import net.minecraft.init.Blocks;
 import org.jspecify.annotations.Nullable;
 
 import java.nio.file.Files;
@@ -58,9 +53,10 @@ public class MapManager implements MapTask {
 
 	private final Int2ObjectOpenHashMap<ResourceLocation> blockColorIndexMap;
 	private final Object2IntOpenHashMap<ResourceLocation> blockColorIndexMapReverse;
-	private final Int2ObjectOpenHashMap<ResourceKey<Biome>> biomeColorIndexMap;
+	// 1.7.10 biomes are numbered (0-255): the colour index is the biome id + 1, and biome_map.txt only records the
+	// names (upstream hands out indices per biome key and stores them on the biome with a mixin)
+	private final Int2ObjectOpenHashMap<String> biomeColorIndexMap;
 	private final Int2ObjectOpenHashMap<BlockColor> blockIdToColCache;
-	private final List<BiomeFTBC> biomesToRelease;
 	private final PendingUpdateEvents pendingUpdateEvents;
 
 	private MapManager(UUID serverId, Path directory) {
@@ -72,15 +68,12 @@ public class MapManager implements MapTask {
 		needsSave = false;
 
 		blockColorIndexMap = new Int2ObjectOpenHashMap<>();
-		blockColorIndexMap.defaultReturnValue(Identifiers.fromNamespaceAndPath("minecraft", "air"));
+		blockColorIndexMap.defaultReturnValue(BlockKeys.AIR);
 		blockColorIndexMapReverse = new Object2IntOpenHashMap<>();
 		blockColorIndexMapReverse.defaultReturnValue(0);
 		biomeColorIndexMap = new Int2ObjectOpenHashMap<>();
-		biomeColorIndexMap.defaultReturnValue(Biomes.PLAINS);
 
 		blockIdToColCache = new Int2ObjectOpenHashMap<>();
-
-		biomesToRelease = new ArrayList<>();
 
 		pendingUpdateEvents = new PendingUpdateEvents();
 
@@ -111,10 +104,11 @@ public class MapManager implements MapTask {
 						String[] s1 = s.split(" ", 2);
 						try {
 							int i = Integer.decode(s1[0]);
-							ResourceLocation loc = Identifiers.parse(s1[1]);
+							// not Identifiers.parse: palette keys carry "@meta", which modern id rules refuse
+							ResourceLocation loc = new ResourceLocation(s1[1]);
 							blockColorIndexMap.put(i, loc);
 							blockColorIndexMapReverse.put(loc, i);
-						} catch (NumberFormatException | IllegalArgumentException e) {
+						} catch (IllegalArgumentException e) {
 							FTBChunks.LOGGER.warn("skipping invalid entry '{}' in block_map.txt", s);
 						}
 					}
@@ -123,25 +117,7 @@ public class MapManager implements MapTask {
 				needsSave = true;
 			}
 
-			Path biomeFile = this.directory.resolve("biome_map.txt");
-			if (Files.exists(biomeFile)) {
-				for (String s : Files.readAllLines(biomeFile)) {
-					s = s.trim();
-					if (!s.isEmpty()) {
-						String[] s1 = s.split(" ", 2);
-						try {
-							int i = Integer.decode(s1[0]);
-							ResourceLocation loc = Identifiers.parse(s1[1]);
-							ResourceKey<Biome> key = ResourceKey.create(Registries.BIOME, loc);
-							biomeColorIndexMap.put(i, key);
-						} catch (NumberFormatException | IllegalArgumentException e) {
-							FTBChunks.LOGGER.warn("skipping invalid entry '{}' in biome_map.txt", s);
-						}
-                    }
-				}
-			} else {
-				needsSave = true;
-			}
+			// biome_map.txt: written for reference only (indices are biome ids + 1)
 		} catch (Exception ex) {
 			FTBChunks.LOGGER.error("errors detecting loading map manager data from {}", directory);
 			ex.printStackTrace();
@@ -224,11 +200,6 @@ public class MapManager implements MapTask {
 			dimension.release();
 		}
 
-		for (BiomeFTBC b : biomesToRelease) {
-			b.ftbc$setBiomeColorIndex(-1);
-		}
-
-		biomesToRelease.clear();
 		blockIdToColCache.clear();
 		invalid = true;
 	}
@@ -254,15 +225,15 @@ public class MapManager implements MapTask {
 		List<String> blockColorIndexMapList = blockColorIndexMap
 				.int2ObjectEntrySet()
 				.stream()
-				.sorted(Map.Entry.comparingByValue())
+				.sorted(Comparator.comparing(e -> e.getValue().toString())) // 1.7.10 ResourceLocation is not Comparable
 				.map(key -> String.format("#%06X %s", key.getIntKey(), key.getValue()))
 				.collect(Collectors.toList());
 
 		List<String> biomeColorIndexMapList = biomeColorIndexMap
 				.int2ObjectEntrySet()
 				.stream()
-				.sorted(Comparator.comparing(o -> o.getValue().identifier()))
-				.map(key -> String.format("#%03X %s", key.getIntKey(), key.getValue().identifier()))
+				.sorted(Comparator.comparingInt(Int2ObjectMap.Entry::getIntKey))
+				.map(key -> String.format("#%03X %s", key.getIntKey(), key.getValue()))
 				.collect(Collectors.toList());
 
 		FTBChunksClient.MAP_EXECUTOR.execute(() -> {
@@ -295,52 +266,26 @@ public class MapManager implements MapTask {
 		return i;
 	}
 
-	public int getBiomeColorIndex(Registry<Biome> biomes, Biome biome, Object b0) {
-		BiomeFTBC b = b0 instanceof BiomeFTBC ? (BiomeFTBC) b0 : null;
-
-		if (b == null) {
+	public int getBiomeColorIndex(@Nullable BiomeGenBase biome) {
+		if (biome == null || biome.biomeID < 0 || biome.biomeID > 0b111_11111110) {
 			return 0;
 		}
 
-		int i = b.ftbc$getBiomeColorIndex();
-
-		if (i == -1) {
-			ResourceKey<Biome> key = biomes.getResourceKey(biome).orElse(null);
-
-			if (key == null) {
-				b.ftbc$setBiomeColorIndex(0);
-				return 0;
-			}
-
-			for (Int2ObjectOpenHashMap.Entry<ResourceKey<Biome>> entry : biomeColorIndexMap.int2ObjectEntrySet()) {
-				if (entry.getValue() == key) {
-					i = entry.getIntKey();
-					b.ftbc$setBiomeColorIndex(i);
-					return i;
-				}
-			}
-
-			Random random = new Random((long) key.identifier().getResourceDomain().hashCode() & 4294967295L | ((long) key.identifier().getResourcePath().hashCode() & 4294967295L) << 32);
-			i = key.identifier().hashCode() & 0b111_11111111;
-
-			while (i == 0 || biomeColorIndexMap.containsKey(i)) {
-				i = random.nextInt() & 0b111_11111111;
-			}
-
-			biomeColorIndexMap.put(i, key);
-			b.ftbc$setBiomeColorIndex(i);
+		int i = biome.biomeID + 1;
+		if (!biomeColorIndexMap.containsKey(i)) {
+			biomeColorIndexMap.put(i, biome.biomeName == null ? String.valueOf(biome.biomeID) : biome.biomeName);
 			needsSave = true;
-			biomesToRelease.add(b);
 		}
-
 		return i;
 	}
 
+	/// The block and metadata behind a palette index (upstream: `getBlock`, a block).
+	public ResourceLocation getBlockKey(int id) {
+		return blockColorIndexMap.get(id & 0xFFFFFF);
+	}
+
 	public Block getBlock(int id) {
-		ResourceLocation rl = blockColorIndexMap.get(id & 0xFFFFFF);
-		return BuiltInRegistries.BLOCK.get(rl)
-				.map(Holder.Reference::value)
-				.orElse(Blocks.AIR);
+		return BlockKeys.block(getBlockKey(id));
 	}
 
 	public BlockColor getBlockColor(int id) {
@@ -352,8 +297,12 @@ public class MapManager implements MapTask {
 		}
 	}
 
-	public ResourceKey<Biome> getBiomeKey(int id) {
-		return biomeColorIndexMap.get(id & 0b111_11111111);
+	/// The biome behind a colour index, or null (upstream: `getBiomeKey`).
+	@Nullable
+	public BiomeGenBase getBiome(int id) {
+		int i = (id & 0b111_11111111) - 1;
+		BiomeGenBase[] biomes = BiomeGenBase.getBiomeGenArray();
+		return i >= 0 && i < biomes.length ? biomes[i] : null;
 	}
 
 	public void releaseStaleRegionData(long releaseIntervalMillis) {

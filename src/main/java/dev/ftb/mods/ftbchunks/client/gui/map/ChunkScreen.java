@@ -1,5 +1,8 @@
 package dev.ftb.mods.ftbchunks.client.gui.map;
 
+import dev.ftb.mods.ftblibrary.client.util.ClientPermissions;
+import dev.ftb.mods.ftblibrary.modern.world.phys.Vec3;
+
 import dev.ftb.mods.ftbchunks.FTBChunks;
 import dev.ftb.mods.ftbchunks.client.FTBChunksClient;
 import dev.ftb.mods.ftbchunks.client.gui.GuiClaimMode;
@@ -47,7 +50,7 @@ public class ChunkScreen extends AbstractThreePanelScreen<ChunkScreenPanel> {
 
         // force a refresh of the minimap texture, which is what we use as the claim GUI background
         // if player isn't rendering minimap for any reason, the dynamic texture may not be registered
-        FTBChunksClient.INSTANCE.getMinimapRenderer().refreshMinimapTextureNow(ClientUtils.getClientPlayer().position(), dimension);
+        FTBChunksClient.INSTANCE.getMinimapRenderer().refreshMinimapTextureNow(Vec3.position(ClientUtils.getClientPlayer()), dimension);
     }
 
     @Override
@@ -179,7 +182,7 @@ public class ChunkScreen extends AbstractThreePanelScreen<ChunkScreenPanel> {
         public void addWidgets() {
             add(closeButton);
             add(removeAllClaims);
-            if (!Minecraft.getMinecraft().isSingleplayer() && openedAs == null && ClientUtils.getClientPlayer().permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)) {
+            if (!Minecraft.getMinecraft().isSingleplayer() && openedAs == null && ClientPermissions.hasPermission(Permissions.COMMANDS_GAMEMASTER)) {
                 add(adminButton);
             }
             add(mouseReferenceButton);

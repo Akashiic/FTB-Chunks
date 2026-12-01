@@ -50,7 +50,7 @@ public interface MinimapInfoComponent {
     /// Helper method to compute the height of a text component whilst taking into account the font scale
     default int computeLineHeight(Minecraft minecraft, int lines) {
         final float fontScale = FTBChunksClientConfig.MINIMAP_FONT_SCALE.get().floatValue();
-        return (int) ((minecraft.fontRenderer.lineHeight + 1) * lines * fontScale);
+        return (int) ((minecraft.fontRenderer.FONT_HEIGHT + 1) * lines * fontScale);
     }
 
     /// Helper method to draw centered text without the need to calculate the width of the text
@@ -76,12 +76,12 @@ public interface MinimapInfoComponent {
 
     /// @return display name render in the Minimap Info Settings GUI
     default Component displayName() {
-        return Component.translatable("minimap.info." + id().getResourceDomain() + "." + id().getPath() + ".title");
+        return Component.translatable("minimap.info." + id().getResourceDomain() + "." + id().getResourcePath() + ".title");
     }
 
     /// @return hover texted displayed render in the Minimap Info Settings GUI
     default Component description() {
-        return Component.translatable("minimap.info." + id().getResourceDomain() + "." + id().getPath() + ".description");
+        return Component.translatable("minimap.info." + id().getResourceDomain() + "." + id().getResourcePath() + ".description");
     }
 
     /// @return whether label prefixes should be included on info text lines

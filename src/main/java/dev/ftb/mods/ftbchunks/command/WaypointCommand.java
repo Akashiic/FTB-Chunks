@@ -1,5 +1,6 @@
 package dev.ftb.mods.ftbchunks.command;
 
+import dev.ftb.mods.ftblibrary.modern.world.level.Level;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -74,12 +75,12 @@ public class WaypointCommand {
     }
 
     private static int addWaypoint(CommandSourceStack source, String name, BlockPos position) throws CommandSyntaxException {
-        int idx = source.getPlayerOrException().getRandom().nextInt(ChatFormatting.values().length);
+        int idx = source.getPlayerOrException().getRNG().nextInt(ChatFormatting.values().length);
         return addWaypoint(source, name, source.getLevel(), position, ChatFormatting.values()[idx], false);
     }
 
     private static int addWaypoint(CommandSourceStack source, String name, WorldServer level, BlockPos position) throws CommandSyntaxException {
-        int idx = source.getPlayerOrException().getRandom().nextInt(ChatFormatting.values().length);
+        int idx = source.getPlayerOrException().getRNG().nextInt(ChatFormatting.values().length);
         return addWaypoint(source, name, level, position, ChatFormatting.values()[idx], false);
     }
 }

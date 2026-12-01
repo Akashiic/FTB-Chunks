@@ -1,5 +1,6 @@
 package dev.ftb.mods.ftbchunks.client.map;
 
+import dev.ftb.mods.ftblibrary.modern.core.BlockPos;
 import dev.ftb.mods.ftbchunks.FTBChunks;
 import dev.ftb.mods.ftbchunks.client.ClientTaskQueue;
 import dev.ftb.mods.ftbchunks.client.FTBChunksClient;
@@ -163,7 +164,7 @@ public class MapRegion implements MapTask {
 
 	public void releaseIfStale(long now, long releaseIntervalMillis) {
 		if (now - lastDataAccess > releaseIntervalMillis && data != null) {
-			if (pos.equals(XZ.regionFromChunk(ClientUtils.getClientPlayer().chunkPosition()))) {
+			if (pos.equals(XZ.regionFromChunk(ChunkPos.containing(BlockPos.of(ClientUtils.getClientPlayer()))))) {
 				FTBChunks.LOGGER.debug("not releasing region {} / {} - player present", this, pos);
 				return;  // don't release region where the player is
 			}
@@ -203,7 +204,7 @@ public class MapRegion implements MapTask {
 		}
 
 		// Update the region texture on the main thread
-		Minecraft.getMinecraft().execute(regionTexture::requestBake);
+		Minecraft.getMinecraft().func_152344_a(regionTexture::requestBake);
 		FTBChunksClient.INSTANCE.getMinimapRenderer().requestTextureRefresh();
 	}
 

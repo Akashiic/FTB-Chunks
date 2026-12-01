@@ -55,7 +55,7 @@ public enum FTBChunksAPIImpl implements FTBChunksAPI.API {
     @Override
     public boolean isForceLoadingRequested(World level, ChunkPos pos) {
         if (level.isRemote) {
-            if (Level.dimension(level).equals(ClientUtils.getClientLevel().dimension())) {
+            if (Level.dimension(level).equals(Level.dimension(ClientUtils.getClientLevel()))) {
                 return MapDimension.getCurrent().map(dim -> {
                     MapRegion mapRegion = dim.getRegions().get(XZ.regionFromChunk(pos));
                     int l = dim.getLoadedView(mapRegion, pos.x() & 0x1f, pos.z() & 0x1f);
@@ -71,7 +71,7 @@ public enum FTBChunksAPIImpl implements FTBChunksAPI.API {
     @Override
     public Optional<Team> getOwningTeam(World level, @UnknownNullability ChunkPos pos) {
         if (level.isRemote) {
-            if (Level.dimension(level).equals(ClientUtils.getClientLevel().dimension())) {
+            if (Level.dimension(level).equals(Level.dimension(ClientUtils.getClientLevel()))) {
                 return MapDimension.getCurrent().map(dim -> dim.getOwningTeam(pos));
             }
             return Optional.empty();

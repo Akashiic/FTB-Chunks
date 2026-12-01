@@ -1,5 +1,7 @@
 package dev.ftb.mods.ftbchunks.client.minimap;
 
+import dev.ftb.mods.ftblibrary.modern.resources.Identifiers;
+import dev.ftb.mods.ftblibrary.modern.client.Window;
 import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
 import dev.ftb.mods.ftbchunks.api.client.event.AddMapIconEvent;
 import dev.ftb.mods.ftbchunks.api.client.event.AddMinimapLayerEvent;
@@ -18,7 +20,7 @@ import dev.ftb.mods.ftblibrary.math.XZ;
 import dev.ftb.mods.ftblibrary.platform.event.NativeEventPosting;
 import dev.ftb.mods.ftblibrary.util.Lazy;
 import dev.ftb.mods.ftblibrary.util.PanelPositioning;
-import net.minecraft.client.DeltaTracker;
+import dev.ftb.mods.ftblibrary.modern.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import dev.ftb.mods.ftblibrary.modern.client.gui.GuiGraphics;
 import net.minecraft.util.ResourceLocation;
@@ -26,7 +28,6 @@ import dev.ftb.mods.ftblibrary.modern.util.Mth;
 import dev.ftb.mods.ftblibrary.modern.util.Util;
 import net.minecraft.entity.player.EntityPlayer;
 import dev.ftb.mods.ftblibrary.modern.world.phys.Vec3;
-import org.joml.Matrix3x2fStack;
 
 import java.util.*;
 import java.util.function.Function;
@@ -89,7 +90,7 @@ public class MinimapRenderer {
     public void tick(Minecraft mc) {
         if (mc.thePlayer != null) {
             prevPlayerPos = currentPlayerPos;
-            currentPlayerPos = mc.thePlayer.position();
+            currentPlayerPos = Vec3.position(mc.thePlayer);
         }
     }
 
@@ -108,9 +109,9 @@ public class MinimapRenderer {
         refreshMinimapTextureIfNeeded(playerPos, dim);
         refreshIconsIfNeeded(playerPos, partialTick, dim);
 
-        int scaledWidth = mc.getWindow().getGuiScaledWidth();
-        int scaledHeight = mc.getWindow().getGuiScaledHeight();
-        float minimapScale = calculateMinimapScale(mc.getWindow().getGuiScale(), scaledWidth);
+        int scaledWidth = Window.get().getGuiScaledWidth();
+        int scaledHeight = Window.get().getGuiScaledHeight();
+        float minimapScale = calculateMinimapScale(Window.get().getGuiScale(), scaledWidth);
         int minimapSize = (int) (64F * minimapScale);
 
         PanelPositioning.PanelPos minimapPos = FTBChunksClientConfig.MINIMAP_POSITION.get().getPanelPos(
@@ -130,7 +131,7 @@ public class MinimapRenderer {
         minimapPos = new PanelPositioning.PanelPos(minimapPos.x(), minimapPos.y() + yAdjust);
 
         boolean rotationLocked = FTBChunksClientConfig.MINIMAP_LOCKED_NORTH.get() || FTBChunksClientConfig.SQUARE_MINIMAP.get();
-        float minimapRotation = (rotationLocked ? 180F : -player.getYRot()) % 360F;
+        float minimapRotation = (rotationLocked ? 180F : -player.rotationYaw) % 360F;
 
         MinimapRenderContext minimapCtx = new MinimapRenderContext(
                 minimapPos, minimapSize,
@@ -142,7 +143,7 @@ public class MinimapRenderer {
                 mapIcons
         );
 
-        Matrix3x2fStack poseStack = graphics.pose();
+        GuiGraphics.Pose poseStack = graphics.pose();
         poseStack.pushMatrix();
         // all minimap rendering happens with a translation to the centre of the minimap
         poseStack.translate(minimapPos.x() + minimapSize / 2F, minimapPos.y() + minimapSize / 2F);
@@ -155,7 +156,7 @@ public class MinimapRenderer {
     }
 
     private static boolean shouldSkipMinimapRendering(Minecraft mc) {
-        return mc.thePlayer == null || mc.theWorld == null || mc.gameSettings.hideGui
+        return mc.thePlayer == null || mc.theWorld == null || mc.gameSettings.hideGUI
                 || MapManager.getInstance().isEmpty()
                 || MapDimension.getCurrent().isEmpty()
                 || !FTBChunksClientConfig.MINIMAP_ENABLED.get()
@@ -184,7 +185,7 @@ public class MinimapRenderer {
     private void updateVanillaEffectsOffsetX(EntityPlayer player, PanelPositioning.PanelPos minimapPos, int minimapSize, int scaledWidth) {
         // A bit of a kludge here: vanilla renders active mobeffects in the top-right; move them to the left of the minimap if necessary
         // - see GuiMixin for where it's used
-        if (!player.getActiveEffects().isEmpty() && minimapPos.y() <= 50 && minimapPos.x() + minimapSize > scaledWidth - 50) {
+        if (!player.getActivePotionEffects().isEmpty() && minimapPos.y() <= 50 && minimapPos.x() + minimapSize > scaledWidth - 50) {
             vanillaEffectsOffsetX = -(scaledWidth - minimapPos.x()) - 5;
         } else {
             vanillaEffectsOffsetX = 0;
@@ -227,7 +228,7 @@ public class MinimapRenderer {
 
         List<ResourceLocation> order = FTBChunksClientConfig.MINIMAP_INFO_ORDER.get()
                 .stream()
-                .map(ResourceLocation::parse)
+                .map(Identifiers::parse)
                 .collect(Collectors.toCollection(ArrayList::new));  // needs to be mutable
 
         addMissingComponents(componentMap, order);

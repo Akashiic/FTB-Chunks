@@ -23,7 +23,7 @@ import java.util.stream.Collectors;
 
 public class GameTimeComponent implements MinimapInfoComponent {
     public static final ResourceLocation ID = FTBChunksAPI.id("game_time");
-    private static final Icon<?> CLOCK_ICON = new LazyIcon(Lazy.of(() -> ItemIcon.ofItem(Items.CLOCK)));
+    private static final Icon<?> CLOCK_ICON = new LazyIcon(Lazy.of(() -> ItemIcon.ofItem(Items.clock)));
 
     @Override
     public ResourceLocation id() {
@@ -38,7 +38,7 @@ public class GameTimeComponent implements MinimapInfoComponent {
             return;
         }
 
-        long time = ClientUtils.getClientLevel().getDefaultClockTime() % 24000L;
+        long time = ClientUtils.getClientLevel().getWorldTime() % 24000L;
         int hours = (int) (time / 1000L);
         int minutes = (int) ((time % 1000L) * 60L / 1000L);
         int hourTime = hours + 6;

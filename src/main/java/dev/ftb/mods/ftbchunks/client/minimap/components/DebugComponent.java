@@ -47,7 +47,7 @@ public class DebugComponent implements MinimapInfoComponent {
 
         int y = 0;
         for (Component component : components) {
-            drawCenteredText(context.minecraft().font, graphics, component, y);
+            drawCenteredText(Font.get(), graphics, component, y);
             y += font.lineHeight + 1;
         }
     }

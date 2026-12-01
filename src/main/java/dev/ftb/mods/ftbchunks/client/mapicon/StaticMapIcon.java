@@ -22,7 +22,7 @@ public class StaticMapIcon extends MapIcon.SimpleMapIcon {
 
 	static boolean handleKeypress(MapIcon icon, BaseScreen screen, Key key) {
 		if (screen instanceof LargeMapScreen lms && key.is(InputConstants.KEY_T)) {
-			Play2ServerNetworking.send(new TeleportFromMapPacket(BlockPos.containing(icon.getPos(1F)).above(), false, lms.currentDimension()));
+			Play2ServerNetworking.send(new TeleportFromMapPacket(BlockPos.containing(icon.getPos(1F).x, icon.getPos(1F).y, icon.getPos(1F).z).above(), false, lms.currentDimension()));
 			screen.closeGui(false);
 			return true;
 		}

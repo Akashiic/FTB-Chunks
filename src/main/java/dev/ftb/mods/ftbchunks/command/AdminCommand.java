@@ -127,7 +127,7 @@ public class AdminCommand {
                 .then(Commands.literal("unclaim_dimension")
                         .executes(context -> unclaimDimension(context.getSource()))
                         .then(Commands.argument("dimension", DimensionArgument.dimension())
-                                .executes(context -> unclaimDimension(context.getSource(), DimensionArgument.getDimension(context, "dimension").dimension()))
+                                .executes(context -> unclaimDimension(context.getSource(), Level.dimension(DimensionArgument.getDimension(context, "dimension"))))
                         )
                 )
                 .then(Commands.literal("unload_everything")

@@ -103,7 +103,7 @@ public class WaypointImpl implements Waypoint {
 
 	@Override
 	public double getDistanceSq(Entity entity) {
-		return entity.distanceToSqr(Vec3.atCenterOf(pos));
+		return Vec3.position(entity).distanceToSqr(Vec3.atCenterOf(pos));
 	}
 
 	@Override

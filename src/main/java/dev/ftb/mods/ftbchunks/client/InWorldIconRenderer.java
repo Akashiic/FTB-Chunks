@@ -10,15 +10,16 @@ import dev.ftb.mods.ftbchunks.config.FTBChunksClientConfig;
 import dev.ftb.mods.ftbchunks.config.FTBChunksWorldConfig;
 import dev.ftb.mods.ftblibrary.client.util.ClientUtils;
 import dev.ftb.mods.ftblibrary.math.MathUtils;
-import net.minecraft.client.DeltaTracker;
+import dev.ftb.mods.ftblibrary.modern.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import dev.ftb.mods.ftblibrary.modern.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.client.renderer.state.level.LevelRenderState;
+import net.minecraft.client.renderer.entity.RenderManager;
+import org.lwjgl.BufferUtils;
+import org.lwjgl.opengl.GL11;
+import java.nio.FloatBuffer;
 import dev.ftb.mods.ftblibrary.modern.util.Mth;
 import net.minecraft.entity.player.EntityPlayer;
 import dev.ftb.mods.ftblibrary.modern.world.phys.Vec3;
-import org.joml.Matrix3x2fStack;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 import org.jspecify.annotations.Nullable;
@@ -51,7 +52,7 @@ public class InWorldIconRenderer {
 
             if (icon.isVisible(MapType.WORLD_ICON, playerDist, false)) {
                 Vector4f v = new Vector4f((float) (pos.x - cameraPos.x), (float) (pos.y - cameraPos.y), (float) (pos.z - cameraPos.z), 1F);
-                double lookAngle = player.getLookAngle().dot(new Vec3(v.x(), v.y(), v.z()).normalize());
+                double lookAngle = Vec3.of(player.getLookVec()).dot(new Vec3(v.x(), v.y(), v.z()).normalize());
                 if (lookAngle > 0) {  // icon in front of the player?
                     // transform the icon's camera-relative coords into clip space (-1.0 -> 1.0, -1.0 -> 1.0)
                     // (worldMatrix is a combination of the model/view and projection matrices)
@@ -85,7 +86,7 @@ public class InWorldIconRenderer {
                 float maxSize = (float) (minSize * FTBChunksClientConfig.WAYPOINT_FOCUS_SCALE.get());
                 if (iconAlpha > 0) {
                     float iconScale = Mth.lerp((50f - Math.min((float) icon.distanceToMouse(), 50f)) / 50f, minSize, maxSize);
-                    Matrix3x2fStack poseStack = graphics.pose();
+                    GuiGraphics.Pose poseStack = graphics.pose();
                     poseStack.pushMatrix();
                     poseStack.translate(icon.x(), icon.y());
                     poseStack.scale(iconScale, iconScale);
@@ -101,7 +102,7 @@ public class InWorldIconRenderer {
     public void renderBeacons() {
         Minecraft mc = Minecraft.getMinecraft();
 
-        if (!mc.gameSettings.hideGui
+        if (!mc.gameSettings.hideGUI
                 && mc.theWorld != null
                 && mc.thePlayer != null
                 && cameraPos != null
@@ -109,14 +110,23 @@ public class InWorldIconRenderer {
                 && MapDimension.getCurrent().isPresent()
                 && FTBChunksWorldConfig.playerHasMapStage(mc.thePlayer))
         {
-            WaypointBeaconRenderer.renderBeacons(mc, mc.getDeltaTracker(), cameraPos);
+            WaypointBeaconRenderer.renderBeacons(mc, DeltaTracker.current(), cameraPos);
         }
     }
 
-    public void extractRenderState(LevelRenderState renderState) {
-        // save cameraPos and combined view/projection matrices for use by renderInWorldIcons() and renderBeacons()
-        CameraRenderState cameraState = renderState.cameraRenderState;
-        combinedMatrix = new Matrix4f(cameraState.projectionMatrix).mul(cameraState.viewRotationMatrix);
-        cameraPos = new Vec3(cameraState.pos.x, cameraState.pos.y, cameraState.pos.z);
+    /// Called during `RenderWorldLastEvent`: saves the camera position and the combined projection and view matrices
+    /// for renderInWorldIcons() and renderBeacons(). (Upstream extracts them from the level render state.) In 1.7.10 the
+    /// world is drawn relative to `RenderManager.renderPos`, with the camera's rotation in the GL modelview matrix.
+    public void captureCamera() {
+        MATRIX_BUFFER.clear();
+        GL11.glGetFloat(GL11.GL_PROJECTION_MATRIX, MATRIX_BUFFER);
+        Matrix4f projection = new Matrix4f(MATRIX_BUFFER);
+        MATRIX_BUFFER.clear();
+        GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, MATRIX_BUFFER);
+        Matrix4f modelView = new Matrix4f(MATRIX_BUFFER);
+        combinedMatrix = projection.mul(modelView);
+        cameraPos = new Vec3(RenderManager.renderPosX, RenderManager.renderPosY, RenderManager.renderPosZ);
     }
+
+    private static final FloatBuffer MATRIX_BUFFER = BufferUtils.createFloatBuffer(16);
 }

@@ -1,5 +1,7 @@
 package dev.ftb.mods.ftbchunks.client.gui.map;
 
+import dev.ftb.mods.ftblibrary.client.util.ClientPermissions;
+import net.minecraft.client.gui.GuiScreen;
 import dev.ftb.mods.ftblibrary.modern.client.InputConstants;
 import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
 import dev.ftb.mods.ftbchunks.client.FTBChunksKeyMappings;
@@ -91,7 +93,7 @@ class MapScreenButtonPanel extends Panel {
                 _ -> ConfigManagerClient.editConfig(FTBChunksClientConfig.KEY),
                 TextComponentUtils.hotkeyTooltip("S"));
 
-        boolean adminPlayer = ClientUtils.getClientPlayer().permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
+        boolean adminPlayer = ClientPermissions.hasPermission(Permissions.COMMANDS_GAMEMASTER);
         serverSettingsButton = SimpleTextButton.create(this, Component.translatable("ftbchunks.config.server"),
                 Icons.SETTINGS.withTint(Color4I.rgb(0xA040FF)),
                 _ -> ConfigManagerClient.editConfig(FTBChunksWorldConfig.KEY, !adminPlayer),
@@ -108,7 +110,7 @@ class MapScreenButtonPanel extends Panel {
         add(dimensionButton);
         add(teamPropsButton);
         add(settingsButton);
-        if (ClientUtils.getClientPlayer().permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)) {
+        if (ClientPermissions.hasPermission(Permissions.COMMANDS_GAMEMASTER)) {
             add(serverSettingsButton);
         }
     }
@@ -122,7 +124,7 @@ class MapScreenButtonPanel extends Panel {
         dimensionButton.setPosAndSize(1, 55, 16, 16);
         clearDeathpointsButton.setPosAndSize(1, 73, 16, 16);
         // lower buttons
-        int yOff = ClientUtils.getClientPlayer().permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER) ? 18 : 0;
+        int yOff = ClientPermissions.hasPermission(Permissions.COMMANDS_GAMEMASTER) ? 18 : 0;
         infoSortScreen.setPosAndSize(1, height - 54 - yOff, 16, 16);
         teamPropsButton.setPosAndSize(1, height - 36 - yOff, 16, 16);
         settingsButton.setPosAndSize(1, height - 18 - yOff, 16, 16);
@@ -135,8 +137,8 @@ class MapScreenButtonPanel extends Panel {
             claimChunksButton.onClicked(MouseButton.LEFT);
             return true;
         } else if (key.is(InputConstants.KEY_S)) {
-            if (Minecraft.getMinecraft().hasControlDown()) {
-                if (ClientUtils.getClientPlayer().permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)) {
+            if (GuiScreen.isCtrlKeyDown()) {
+                if (ClientPermissions.hasPermission(Permissions.COMMANDS_GAMEMASTER)) {
                     serverSettingsButton.onClicked(MouseButton.LEFT);
                 }
             } else {

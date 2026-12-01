@@ -235,7 +235,7 @@ public class MapDimension implements MapTask, Comparable<MapDimension> {
 
 	private static double distToPlayer(MapRegion mapRegion) {
 		EntityPlayer player = ClientUtils.getClientPlayer();
-		return MathUtils.distSq(mapRegion.pos.x() * 512D + 256D, mapRegion.pos.z() * 512D + 256D, player.getX(), player.getZ());
+		return MathUtils.distSq(mapRegion.pos.x() * 512D + 256D, mapRegion.pos.z() * 512D + 256D, player.posX, player.posZ);
 	}
 
 	public void releaseStaleRegionData(long now, long releaseIntervalMillis) {
@@ -268,6 +268,6 @@ public class MapDimension implements MapTask, Comparable<MapDimension> {
 			return -1;
 		}
 		int i = dim1id.getResourceDomain().compareTo(dim2id.getResourceDomain());
-		return i == 0 ? dim1id.getPath().compareTo(dim2id.getPath()) : i;
+		return i == 0 ? dim1id.getResourcePath().compareTo(dim2id.getResourcePath()) : i;
 	}
 }

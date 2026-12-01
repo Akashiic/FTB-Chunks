@@ -1,5 +1,7 @@
 package dev.ftb.mods.ftbchunks.client.gui.map;
 
+import dev.ftb.mods.ftblibrary.modern.world.phys.Vec3;
+
 import dev.ftb.mods.ftbchunks.api.client.event.AddMapIconEvent;
 import dev.ftb.mods.ftbchunks.api.client.icon.MapIcon;
 import dev.ftb.mods.ftbchunks.api.client.icon.MapType;
@@ -106,11 +108,11 @@ public class RegionMapPanel extends Panel {
 		NativeEventPosting.get().postEvent(new AddMapIconEvent.Data(largeMapScreen.dimension.dimension, mapIcons::add, MapType.LARGE_MAP));
 
 		if (mapIcons.size() >= 2) {
-			mapIcons.sort(new MapIconComparator(player.position(), 1F));
+			mapIcons.sort(new MapIconComparator(Vec3.position(player), 1F));
 		}
 
 		for (MapIcon icon : mapIcons) {
-			if (icon.isVisible(MapType.LARGE_MAP, MathUtils.dist(player.getX(), player.getZ(), icon.getPos(1F).x, icon.getPos(1F).z), false)) {
+			if (icon.isVisible(MapType.LARGE_MAP, MathUtils.dist(player.posX, player.posZ, icon.getPos(1F).x, icon.getPos(1F).z), false)) {
 				add(new MapIconWidget(this, icon));
 			}
 		}

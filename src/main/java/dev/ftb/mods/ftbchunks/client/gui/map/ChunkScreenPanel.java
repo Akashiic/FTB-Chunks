@@ -1,5 +1,8 @@
 package dev.ftb.mods.ftbchunks.client.gui.map;
 
+import dev.ftb.mods.ftblibrary.modern.core.BlockPos;
+import dev.ftb.mods.ftblibrary.client.util.ClientPermissions;
+import org.lwjgl.input.Keyboard;
 import dev.ftb.mods.ftblibrary.modern.client.Window;
 import dev.ftb.mods.ftblibrary.modern.client.InputConstants;
 import dev.ftb.mods.ftbchunks.FTBChunks;
@@ -84,7 +87,7 @@ public class ChunkScreenPanel extends Panel {
 
 	public static void notifyChunkUpdates(int totalChunks, int changedChunks, Map<String, Integer> problems) {
 		if (Minecraft.getMinecraft().currentScreen instanceof ScreenWrapper sw && sw.getGui() instanceof ChunkScreen cs) {
-			cs.getChunkScreen().updateInfo = new ChunkUpdateInfo(totalChunks, changedChunks, problems, ClientUtils.getClientLevel().getGameTime());
+			cs.getChunkScreen().updateInfo = new ChunkUpdateInfo(totalChunks, changedChunks, problems, ClientUtils.getClientLevel().getTotalWorldTime());
 			FTBChunksClient.INSTANCE.getMinimapRenderer().requestTextureRefresh();
 		}
 	}
@@ -100,7 +103,7 @@ public class ChunkScreenPanel extends Panel {
 
 	@Override
 	public void addWidgets() {
-		ChunkPos chunkPos = ClientUtils.getClientPlayer().chunkPosition();
+		ChunkPos chunkPos = ChunkPos.containing(BlockPos.of(ClientUtils.getClientPlayer()));
 		int startX = chunkPos.x() - FTBChunks.TILE_OFFSET;
 		int startZ = chunkPos.z() - FTBChunks.TILE_OFFSET;
 
@@ -185,7 +188,7 @@ public class ChunkScreenPanel extends Panel {
 
 		graphics.blit(MinimapRegionCutoutTexture.ID, sx, sy, 0, 0, maxWidth, maxHeight, maxWidth, maxHeight);
 
-		if (!InputConstants.isKeyDown(Window.get(), InputConstants.KEY_TAB)) {
+		if (!InputConstants.isKeyDown(InputConstants.KEY_TAB)) {
 			// grid overlay
 			for (int gy = 1; gy < FTBChunks.TILES; gy++) {
 				graphics.horizontalLine(sx, sx + maxWidth - 1, sy +  gy * tileSizeY, 0x64464646);
@@ -195,8 +198,8 @@ public class ChunkScreenPanel extends Panel {
 			}
 		}
 
-		double hx = sx + tileSizeX * FTBChunks.TILE_OFFSET + MathUtils.mod(player.getX(), 16D) / 16D * tileSizeX;
-		double hy = sy + tileSizeY * FTBChunks.TILE_OFFSET + MathUtils.mod(player.getZ(), 16D) / 16D * tileSizeY;
+		double hx = sx + tileSizeX * FTBChunks.TILE_OFFSET + MathUtils.mod(player.posX, 16D) / 16D * tileSizeX;
+		double hy = sy + tileSizeY * FTBChunks.TILE_OFFSET + MathUtils.mod(player.posZ, 16D) / 16D * tileSizeY;
 
 		new PointerIcon().draw(MapType.LARGE_MAP, graphics, (int) (hx - 4D), (int) (hy - 4D), 8, 8, false, 255);
 		IconHelper.renderIcon(FaceIcon.getFace(player.getGameProfile(), true), graphics, (int) (hx - 4D), (int) (hy - 4D), 8, 8);
@@ -213,7 +216,7 @@ public class ChunkScreenPanel extends Panel {
 	}
 
 	private boolean canChangeAsAdmin() {
-		return ClientUtils.getClientPlayer().permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)
+		return ClientPermissions.hasPermission(Permissions.COMMANDS_GAMEMASTER)
 				&& chunkScreen.getOpenedAs() == null
 				&& isAdminEnabled;
 	}
@@ -241,7 +244,7 @@ public class ChunkScreenPanel extends Panel {
 
 		@Override
 		public void drawBackground(GuiGraphics graphics, Theme theme, int x, int y, int w, int h) {
-			if (chunk.getForceLoadedDate().isPresent() && !InputConstants.isKeyDown(Window.get(), InputConstants.KEY_TAB)) {
+			if (chunk.getForceLoadedDate().isPresent() && !InputConstants.isKeyDown(InputConstants.KEY_TAB)) {
 				chunk.getTeam().ifPresent(team -> {
 					Color4I teamColor = team.getProperties().get(TeamProperties.COLOR);
 					float[] hsb = Color4I.RGBtoHSB(teamColor.redi(), teamColor.greeni(), teamColor.bluei(), null);
@@ -302,7 +305,7 @@ public class ChunkScreenPanel extends Panel {
 
 				Date date = new Date();
 
-				boolean altPressed = Minecraft.getMinecraft().hasAltDown();
+				boolean altPressed = (Keyboard.isKeyDown(Keyboard.KEY_LMENU) || Keyboard.isKeyDown(Keyboard.KEY_RMENU));
 
 				chunk.getClaimedDate().ifPresent(claimedDate -> {
 					if (altPressed) {
@@ -402,7 +405,7 @@ public class ChunkScreenPanel extends Panel {
 
 			// display for 3 seconds + 1 second per line of problem data
 			long timeout = 60L + 20L * problems.size();
-			return ClientUtils.getClientLevel().getGameTime() - timestamp < timeout;
+			return ClientUtils.getClientLevel().getTotalWorldTime() - timestamp < timeout;
 		}
 
 		public Component summary() {

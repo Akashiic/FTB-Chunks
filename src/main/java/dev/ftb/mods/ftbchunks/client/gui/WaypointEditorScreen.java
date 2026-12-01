@@ -1,5 +1,6 @@
 package dev.ftb.mods.ftbchunks.client.gui;
 
+import dev.ftb.mods.ftblibrary.client.util.ClientPermissions;
 import dev.ftb.mods.ftblibrary.modern.client.InputConstants;
 import dev.ftb.mods.ftbchunks.client.map.MapManager;
 import dev.ftb.mods.ftbchunks.client.map.WaypointImpl;
@@ -128,7 +129,7 @@ public class WaypointEditorScreen extends AbstractGroupedButtonListScreen<Resour
 
             hideButton = new ToggleableButton(this, !value.isHidden(), (_, newState) -> value.setHidden(!newState));
             nameField = new TextField(this).setTrim().setColor(Color4I.rgb(value.getColor())).addFlags(Theme.SHADOW);
-            String distStr = ClientUtils.getClientLevel().dimension().equals(value.getDimension()) ?
+            String distStr = Level.dimension(ClientUtils.getClientLevel()).equals(value.getDimension()) ?
                     String.format("%.1fm", Math.sqrt(value.getDistanceSq(ClientUtils.getClientPlayer()))) : "";
             distField = new TextField(this).setText(distStr).setColor(Color4I.WHITE);
             deleteButton = new SimpleButton(this, DELETE, Icons.BIN, (_, _) -> deleteWaypoint(!isShiftKeyDown())) {
@@ -199,7 +200,7 @@ public class WaypointEditorScreen extends AbstractGroupedButtonListScreen<Resour
 
                 WaypointShareMenu.build(ClientUtils.getClientPlayer(), value).ifPresent(list::add);
 
-                list.add(new ContextMenuItem(Component.translatable("gui.rename"), ItemIcon.ofItem(Items.WRITABLE_BOOK), btn -> {
+                list.add(new ContextMenuItem(Component.translatable("gui.rename"), ItemIcon.ofItem(Items.writable_book), btn -> {
                     EditableString config = new EditableString();
                     config.setDefaultValue("");
                     config.setValue(value.getName());
@@ -226,8 +227,8 @@ public class WaypointEditorScreen extends AbstractGroupedButtonListScreen<Resour
                         });
                     }));
                 }
-                if (ClientUtils.getClientPlayer().permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)) {  // permissions are checked again on server!
-                    list.add(new ContextMenuItem(Component.translatable("ftbchunks.gui.teleport"), ItemIcon.ofItem(Items.ENDER_PEARL), _ -> {
+                if (ClientPermissions.hasPermission(Permissions.COMMANDS_GAMEMASTER)) {  // permissions are checked again on server!
+                    list.add(new ContextMenuItem(Component.translatable("ftbchunks.gui.teleport"), ItemIcon.ofItem(Items.ender_pearl), _ -> {
                         Play2ServerNetworking.send(new TeleportFromMapPacket(value.getPos().above(), false, value.getDimension()));
                         closeGui(false);
                     }));

@@ -74,7 +74,7 @@ public interface MapIcon {
         EntityPlayer player = Minecraft.getMinecraft().thePlayer;
         if (player != null) {
             Vec3 pos = getPos(1F);
-            list.styledString(String.format("%,d m", Mth.ceil(MathUtils.dist(player.getX(), player.getZ(), pos.x, pos.z))), ChatFormatting.GRAY);
+            list.styledString(String.format("%,d m", Mth.ceil(MathUtils.dist(player.posX, player.posZ, pos.x, pos.z))), ChatFormatting.GRAY);
         }
     }
 

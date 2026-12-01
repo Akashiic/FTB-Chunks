@@ -1,10 +1,10 @@
 package dev.ftb.mods.ftbchunks.client.map.color;
 
-import com.mojang.blaze3d.platform.NativeImage;
+import java.awt.image.BufferedImage;
+import javax.imageio.ImageIO;
 import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
 import dev.ftb.mods.ftblibrary.icon.Color4I;
 import net.minecraft.client.Minecraft;
-import net.minecraft.util.ARGB;
 import dev.ftb.mods.ftblibrary.modern.util.Mth;
 import org.jspecify.annotations.Nullable;
 
@@ -17,17 +17,24 @@ public class ColorUtils {
 	private static Color4I @Nullable[][] lightMapPalette = null;
 	private static final HashMap<Color4I, Color4I> reducedColorMap = new HashMap<>();
 
+	/// Modern `NativeImage`s are ABGR in memory; the map images here are plain ARGB `int[]`s, which is what 1.7.10's
+	/// `DynamicTexture` uploads, so the "native" format is ARGB and these are identities (kept for upstream's call sites).
 	public static int convertToNative(int c) {
-		return ARGB.color(
-				(c >> 24) & 0xFF,
-				(c >> 16) & 0xFF,
-				(c >> 8) & 0xFF,
-				c & 0xFF
-		);
+		return c;
 	}
 
 	public static int convertFromNative(int c) {
-		return (ARGB.alpha(c) << 24) | (ARGB.red(c) << 16) | (ARGB.green(c) << 8) | ARGB.blue(c);
+		return c;
+	}
+
+	/// An image from this mod's resources, or null.
+	@Nullable
+	private static BufferedImage readImage(String path) {
+		try (InputStream stream = Minecraft.getMinecraft().getResourceManager().getResource(FTBChunksAPI.id(path)).getInputStream()) {
+			return ImageIO.read(stream);
+		} catch (Exception ignored) {
+			return null;
+		}
 	}
 
 	public static Color4I addBrightness(Color4I c, float f) {
@@ -46,26 +53,18 @@ public class ColorUtils {
 		if (reducedColorPalette == null) {
 			reducedColorPalette = new Color4I[0];
 
-			try (InputStream stream = Minecraft.getMinecraft().getResourceManager().getResource(FTBChunksAPI.id("textures/reduced_color_palette.png")).orElseThrow().open()) {
-				NativeImage image = NativeImage.read(stream);
+			BufferedImage image = readImage("textures/reduced_color_palette.png");
+			if (image != null) {
 				int w = image.getWidth();
 				int h = image.getHeight();
 
 				reducedColorPalette = new Color4I[w * h];
 
-                // TODO: [21.8] Validate this works.
-                int pixelIndex = 0;
-                int[] pixelsABGR = image.getPixelsABGR();
 				for (int x = 0; x < w; x++) {
 					for (int y = 0; y < h; y++) {
-                        int col = pixelsABGR[pixelIndex];
-						reducedColorPalette[x + y * w] = Color4I.rgb((ARGB.red(col) << 16) | (ARGB.green(col) << 8) | ARGB.blue(col));
-                        pixelIndex++;
+						reducedColorPalette[x + y * w] = Color4I.rgb(image.getRGB(x, y) & 0xFFFFFF);
 					}
 				}
-
-				image.close();
-			} catch (Exception ignored) {
 			}
 		}
 
@@ -100,26 +99,18 @@ public class ColorUtils {
 		if (topographyPalette == null) {
 			topographyPalette = new Color4I[0];
 
-			try (InputStream stream = Minecraft.getMinecraft().getResourceManager().getResource(FTBChunksAPI.id("textures/topography_palette.png")).orElseThrow().open()) {
-				NativeImage image = NativeImage.read(stream);
+			BufferedImage image = readImage("textures/topography_palette.png");
+			if (image != null) {
 				int w = image.getWidth();
 				int h = image.getHeight();
 
 				topographyPalette = new Color4I[w * h];
 
-                // TODO: [21.8] Validate this works.
-                int pixelIndex = 0;
-                int[] pixelsABGR = image.getPixelsABGR();
 				for (int x = 0; x < w; x++) {
 					for (int y = 0; y < h; y++) {
-                        int col = pixelsABGR[pixelIndex];
-						topographyPalette[x + y * w] = Color4I.rgb(convertFromNative(col)).withAlpha(255);
-                        pixelIndex++;
+						topographyPalette[x + y * w] = Color4I.rgb(image.getRGB(x, y)).withAlpha(255);
 					}
 				}
-
-				image.close();
-			} catch (Exception ignored) {
 			}
 		}
 
@@ -130,26 +121,18 @@ public class ColorUtils {
 		if (lightMapPalette == null) {
 			lightMapPalette = new Color4I[0][0];
 
-			try (InputStream stream = Minecraft.getMinecraft().getResourceManager().getResource(FTBChunksAPI.id("textures/lightmap_palette.png")).orElseThrow().open()) {
-				NativeImage image = NativeImage.read(stream);
+			BufferedImage image = readImage("textures/lightmap_palette.png");
+			if (image != null) {
 				int w = image.getWidth();
 				int h = image.getHeight();
 
 				lightMapPalette = new Color4I[w][h];
 
-                // TODO: [21.8] Validate this works.
-                int pixelIndex = 0;
-                int[] pixelsABGR = image.getPixelsABGR();
 				for (int x = 0; x < w; x++) {
 					for (int y = 0; y < h; y++) {
-                        int col = pixelsABGR[pixelIndex];
-						lightMapPalette[x][y] = Color4I.rgb(convertFromNative(col)).withAlpha(255);
-                        pixelIndex++;
+						lightMapPalette[x][y] = Color4I.rgb(image.getRGB(x, y)).withAlpha(255);
 					}
 				}
-
-				image.close();
-			} catch (Exception ignored) {
 			}
 		}
 

@@ -4,13 +4,12 @@ import dev.ftb.mods.ftbchunks.api.client.minimap.MinimapLayerRenderer;
 import dev.ftb.mods.ftbchunks.api.client.minimap.MinimapRenderContext;
 import dev.ftb.mods.ftbchunks.config.FTBChunksClientConfig;
 import dev.ftb.mods.ftblibrary.modern.client.gui.GuiGraphics;
-import org.joml.Matrix3x2fStack;
 
 public enum CrosshairsLayerRenderer implements MinimapLayerRenderer {
     INSTANCE;
 
     @Override
-    public void extractLayer(GuiGraphics graphics, Matrix3x2fStack poseStack, MinimapRenderContext ctx) {
+    public void extractLayer(GuiGraphics graphics, GuiGraphics.Pose poseStack, MinimapRenderContext ctx) {
         // scaling here to get a better linewidth, default is too fat
         poseStack.pushMatrix();
         poseStack.scale(0.5f, 0.5f);

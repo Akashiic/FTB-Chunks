@@ -1,5 +1,6 @@
 package dev.ftb.mods.ftbchunks.client.minimap.components;
 
+import dev.ftb.mods.ftbchunks.client.FTBChunksClient;
 import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
 import dev.ftb.mods.ftbchunks.api.client.minimap.MinimapComponentContext;
 import dev.ftb.mods.ftbchunks.api.client.minimap.MinimapInfoComponent;
@@ -26,7 +27,7 @@ public class FPSComponent implements MinimapInfoComponent {
     public void render(MinimapComponentContext context, GuiGraphics graphics, Font font) {
         // note: not using the config-aware variant of drawCenteredText here
         // "FPS" label is short, and a bare FPS number doesn't have enough context to be meaningful
-        drawCenteredText(context.minecraft().font, graphics, Component.translatable("ftbchunks.fps", Minecraft.getMinecraft().getFps()), 0);
+        drawCenteredText(Font.get(), graphics, Component.translatable("ftbchunks.fps", FTBChunksClient.getFps()), 0);
     }
 
 }

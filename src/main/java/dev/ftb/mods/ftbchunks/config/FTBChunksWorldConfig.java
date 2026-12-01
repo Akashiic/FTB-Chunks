@@ -1,5 +1,6 @@
 package dev.ftb.mods.ftbchunks.config;
 
+import dev.ftb.mods.ftblibrary.modern.world.level.Level;
 import dev.ftb.mods.ftbchunks.FTBChunks;
 import dev.ftb.mods.ftbchunks.api.ChunkTeamData;
 import dev.ftb.mods.ftbchunks.api.ConfigTag;

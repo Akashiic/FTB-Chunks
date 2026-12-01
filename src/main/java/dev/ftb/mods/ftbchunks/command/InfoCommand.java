@@ -1,5 +1,6 @@
 package dev.ftb.mods.ftbchunks.command;
 
+import dev.ftb.mods.ftblibrary.modern.world.level.Level;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -33,7 +34,7 @@ public class InfoCommand {
                                 .then(dimArg()
                                         .executes(context -> info(
                                                         context.getSource(),
-                                                        new ChunkDimPos(getDimArg(context).dimension(), IntegerArgumentType.getInteger(context, "x") >> 4, IntegerArgumentType.getInteger(context, "z") >> 4)
+                                                        new ChunkDimPos(Level.dimension(getDimArg(context)), IntegerArgumentType.getInteger(context, "x") >> 4, IntegerArgumentType.getInteger(context, "z") >> 4)
                                                 )
                                         )
                                 )

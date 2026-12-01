@@ -1,7 +1,6 @@
 package dev.ftb.mods.ftbchunks.client.map;
 
-import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.logging.LogUtils;
+import org.apache.logging.log4j.LogManager;
 import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
 import dev.ftb.mods.ftbchunks.client.FTBChunksClient;
 import dev.ftb.mods.ftbchunks.client.gui.map.ChunkScreen;
@@ -14,7 +13,7 @@ import org.jspecify.annotations.Nullable;
 import org.apache.logging.log4j.Logger;
 
 public class MapRegionTexture {
-    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final Logger LOGGER = LogManager.getLogger("FTB Chunks");
 
     private final MapRegion region;
     private final ResourceLocation textureID;
@@ -60,7 +59,7 @@ public class MapRegionTexture {
         baking = true;
 
         RenderMapImageTask task = new RenderMapImageTask(this.region, image ->
-                Minecraft.getMinecraft().execute(() -> upload(image))
+                Minecraft.getMinecraft().func_152344_a(() -> upload(image)) // addScheduledTask
         );
 
         FTBChunksClient.MAP_EXECUTOR.execute(() -> {
@@ -77,16 +76,15 @@ public class MapRegionTexture {
         });
     }
 
-    private void upload(NativeImage image) {
+    private void upload(MapImage image) {
         if (texture == null) {
-            // First time - create texture
-            texture = new DynamicTexture(textureID::toString, image);
-            Minecraft.getMinecraft().getTextureManager().register(textureID, this.texture);
-        } else {
-            // Subsequent times - just update pixels and upload
-            texture.setPixels(image);
-            texture.upload();
+            // First time - create texture (1.7.10: a GL texture of the image's size, pixels copied in below)
+            texture = new DynamicTexture(image.getWidth(), image.getHeight());
+            Minecraft.getMinecraft().getTextureManager().loadTexture(textureID, this.texture);
         }
+        // copy the pixels and upload them
+        System.arraycopy(image.pixels(), 0, texture.getTextureData(), 0, image.pixels().length);
+        texture.updateDynamicTexture();
         if (ClientUtils.getCurrentGuiAs(ChunkScreen.class) != null) {
             // make sure displayed claims get updated promptly in the chunk mgmt screen
             FTBChunksClient.INSTANCE.getMinimapRenderer().requestTextureRefresh();
@@ -99,8 +97,8 @@ public class MapRegionTexture {
         }
 
         try {
-            Minecraft.getMinecraft().getTextureManager().release(textureID);
-            texture.close();
+            // deletes the GL texture too
+            Minecraft.getMinecraft().getTextureManager().deleteTexture(textureID);
             texture = null;
         } catch (Exception error) {
             LOGGER.error("Failed to release texture", error);

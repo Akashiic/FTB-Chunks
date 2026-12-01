@@ -1,9 +1,9 @@
 package dev.ftb.mods.ftbchunks.client.map.color;
 
 import dev.ftb.mods.ftblibrary.icon.Color4I;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.world.World;
 import dev.ftb.mods.ftblibrary.modern.core.BlockPos;
-import net.minecraft.world.level.material.MapColor;
+import net.minecraft.block.material.MapColor;
 import org.jspecify.annotations.Nullable;
 
 public record CustomBlockColor(Color4I color) implements BlockColor {
@@ -17,11 +17,11 @@ public record CustomBlockColor(Color4I color) implements BlockColor {
 
 	public static CustomBlockColor ofMapColor(@Nullable MapColor color) {
 		// note: color *shouldn't* be null here, but see https://github.com/FTBTeam/FTB-Mods-Issues/issues/2168
-		return color == null ? EMPTY : new CustomBlockColor(Color4I.rgb(color.col));
+		return color == null ? EMPTY : new CustomBlockColor(Color4I.rgb(color.colorValue));
 	}
 
 	@Override
-	public Color4I getBlockColor(BlockAndTintGetter blockAndTintGetter, BlockPos pos) {
+	public Color4I getBlockColor(World level, BlockPos pos) {
 		return color;
 	}
 }

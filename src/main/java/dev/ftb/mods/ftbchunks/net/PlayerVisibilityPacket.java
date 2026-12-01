@@ -43,7 +43,9 @@ public record PlayerVisibilityPacket(List<UUID> uuids) implements CustomPacketPa
 
 	public static void syncToLevel(World level) {
 		if (level instanceof WorldServer serverLevel) {
-			syncToPlayers(serverLevel.getPlayers(_ -> true));
+			@SuppressWarnings("unchecked")
+			List<EntityPlayerMP> players = new ArrayList<>((List<EntityPlayerMP>) (List<?>) serverLevel.playerEntities);
+			syncToPlayers(players);
 		}
 	}
 
@@ -66,7 +68,7 @@ public record PlayerVisibilityPacket(List<UUID> uuids) implements CustomPacketPa
 
 			for (VisiblePlayerItem other : playerList) {
 				if (override
-						|| recipient.ServerCompat.hasPermission(player, Permissions.COMMANDS_GAMEMASTER)
+						|| ServerCompat.hasPermission(recipient.player, Permissions.COMMANDS_GAMEMASTER)
 						|| other.teamData.canPlayerUse(recipient.player, FTBChunksProperties.LOCATION_MODE))
 				{
 					playerIds.add(other.player.getUniqueID());

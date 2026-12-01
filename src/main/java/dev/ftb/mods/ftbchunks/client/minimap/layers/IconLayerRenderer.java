@@ -8,13 +8,12 @@ import dev.ftb.mods.ftblibrary.math.MathUtils;
 import dev.ftb.mods.ftblibrary.modern.client.gui.GuiGraphics;
 import dev.ftb.mods.ftblibrary.modern.util.Mth;
 import dev.ftb.mods.ftblibrary.modern.world.phys.Vec3;
-import org.joml.Matrix3x2fStack;
 
 public enum IconLayerRenderer implements MinimapLayerRenderer {
     INSTANCE;
 
     @Override
-    public void extractLayer(GuiGraphics graphics, Matrix3x2fStack poseStack, MinimapRenderContext ctx) {
+    public void extractLayer(GuiGraphics graphics, GuiGraphics.Pose poseStack, MinimapRenderContext ctx) {
         for (MapIcon icon : ctx.mapIcons()) {
             // map icons (waypoints, entities...)
             Vec3 pos = icon.getPos(ctx.deltaTracker().getGameTimeDeltaPartialTick(false));
@@ -31,7 +30,7 @@ public enum IconLayerRenderer implements MinimapLayerRenderer {
                 scaledDist = halfSize;
             }
 
-            float angle = (float) (Mth.atan2(ctx.playerPos().z - pos.z, ctx.playerPos().x - pos.x) + ctx.rotation());
+            float angle = (float) (Math.atan2(ctx.playerPos().z - pos.z, ctx.playerPos().x - pos.x) + ctx.rotation());
 
             float iconHalfSize = (float) (halfSize / (16F / icon.getIconScale(MapType.MINIMAP)));
             float wx = Mth.cos(angle) * scaledDist;
