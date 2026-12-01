@@ -45,8 +45,9 @@ public final class FTBChunksForgeClient {
         FTBChunksClient.INSTANCE.onClientStarted(Minecraft.getMinecraft());
 
         if (Platform.get()
-            .isDev()) {
-            // development-only client test harness (not in the release jar)
+            .isDev() || Boolean.getBoolean("ftbchunks.harness")) {
+            // development-only client test harness (not in the release jar; -Dftbchunks.harness=true runs it from a
+            // test jar built with -PkeepDevHarness, in the real modpack)
             try {
                 Class.forName("dev.ftb.mods.ftbchunks.dev.ChunksClientHarness")
                     .getMethod("start")
