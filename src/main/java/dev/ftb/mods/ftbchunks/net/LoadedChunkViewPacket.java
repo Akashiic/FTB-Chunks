@@ -1,0 +1,36 @@
+package dev.ftb.mods.ftbchunks.net;
+
+import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
+import dev.ftb.mods.ftbchunks.client.FTBChunksClientNet;
+import dev.ftb.mods.ftblibrary.platform.network.PacketContext;
+import it.unimi.dsi.fastutil.longs.Long2IntMap;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import dev.ftb.mods.ftblibrary.modern.core.registries.Registries;
+import dev.ftb.mods.ftblibrary.modern.network.FriendlyByteBuf;
+import dev.ftb.mods.ftblibrary.modern.network.codec.ByteBufCodecs;
+import dev.ftb.mods.ftblibrary.modern.network.codec.StreamCodec;
+import dev.ftb.mods.ftblibrary.modern.network.protocol.CustomPacketPayload;
+import dev.ftb.mods.ftblibrary.modern.resources.ResourceKey;
+import dev.ftb.mods.ftblibrary.modern.world.level.Level;
+
+public record LoadedChunkViewPacket(ResourceKey<Level> dimension, Long2IntMap chunks) implements CustomPacketPayload {
+	public static final Type<LoadedChunkViewPacket> TYPE = new Type<>(FTBChunksAPI.id("loaded_chunk_view_packet"));
+
+	public static final StreamCodec<FriendlyByteBuf, LoadedChunkViewPacket> STREAM_CODEC = StreamCodec.composite(
+			ResourceKey.streamCodec(Registries.DIMENSION), LoadedChunkViewPacket::dimension,
+			ByteBufCodecs.map(Long2IntOpenHashMap::new, ByteBufCodecs.VAR_LONG, ByteBufCodecs.INT), LoadedChunkViewPacket::chunks,
+			LoadedChunkViewPacket::new
+	);
+
+	public static final int LOADED = 1;
+	public static final int FORCE_LOADED = 2;
+
+	@Override
+	public Type<LoadedChunkViewPacket> type() {
+		return TYPE;
+	}
+
+	public static void handle(LoadedChunkViewPacket message, PacketContext ignoredContext) {
+		FTBChunksClientNet.handleLoadedChunkViewPacket(message.dimension, message.chunks);
+	}
+}
