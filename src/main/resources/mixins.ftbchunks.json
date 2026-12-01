@@ -2,6 +2,7 @@
   "required": true,
   "minVersion": "0.8.5-GTNH",
   "package": "dev.ftb.mods.ftbchunks.core.mixin",
+  "plugin": "dev.ftb.mods.ftbchunks.core.FTBChunksMixinPlugin",
   "refmap": "mixins.ftbchunks.refmap.json",
   "target": "@env(DEFAULT)",
   "compatibilityLevel": "JAVA_8",
@@ -10,6 +11,7 @@
     "BlockFarmlandMixin",
     "BlockFireMixin",
     "BlockPistonBaseMixin",
+    "BlockPistonBasePullMixin",
     "BlockStaticLiquidMixin",
     "EntityAIBreakDoorGriefingMixin",
     "EntityAIEatGrassGriefingMixin",
@@ -22,7 +24,8 @@
     "EntityMinecartDamageMixin",
     "EntitySilverfishGriefingMixin",
     "EntityWitherGriefingMixin",
-    "TeleporterMixin"
+    "TeleporterMixin",
+    "compat.EtFuturumPistonMixin"
   ],
   "client": [
     "client.NetHandlerPlayClientMixin"

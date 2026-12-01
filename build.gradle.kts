@@ -25,8 +25,13 @@ tasks.withType<JavaCompile>().configureEach {
 // directory) never ships.
 // (The dev jar keeps it: the dev client runs from it.)
 // Removed from the release jar (the reobfuscated one; the downgraded dev jar keeps it for the dev client).
+// `-PkeepDevHarness` keeps it, for a test jar run in the real modpack.
 tasks.named("reobfJar") {
+    val keepDevHarness = providers.gradleProperty("keepDevHarness").isPresent
     doLast {
+        if (keepDevHarness) {
+            return@doLast
+        }
         val jarFile = outputs.files.singleFile.toPath()
         FileSystems.newFileSystem(jarFile, null as ClassLoader?).use { fs ->
             // the downgraded classes, and the original ones JVM Downgrader keeps under META-INF/versions/<n>

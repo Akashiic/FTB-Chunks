@@ -44,7 +44,11 @@ Anything not verified in game is "to be checked".
     (`BlockStaticLiquid#updateTick`), with `fire_spread_protection`;
   * fluids flowing across claims (`BlockDynamicLiquid`, `flowing_fluid_protection`);
   * pistons pushing, destroying or pulling across claims (`BlockPistonBase`; the moved blocks are listed as vanilla's
-    `tryExtend` walks them; a sticky piston that may not pull retracts like a normal one);
+    `tryExtend` walks them; a sticky piston that may not pull retracts like a normal one). Et Futurum Requiem's
+    "better pistons" (on in TEOF) overwrite the piston's block event, which made the client crash at start; with them
+    on, `FTBChunksMixinPlugin` applies `compat.EtFuturumPistonMixin` on their `etfuturum$pushBlocks` instead
+    (slime-attached blocks included) of the vanilla sticky check. Read from Et Futurum 2.7.6's bytecode; in play, to be
+    checked;
   * mob griefing (the `mobGriefing` game rule read by endermen, silverfish, withers, the dragon, sheep eating grass,
     zombies breaking doors), for mobs in the blacklist (upstream: NeoForge's `EntityMobGriefingEvent`);
   * damage to non-living entities (paintings, item frames, minecarts, boats, end crystals) from players without
