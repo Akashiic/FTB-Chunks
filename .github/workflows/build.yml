@@ -1,24 +1,70 @@
-name: Java CI - Build on Push
+name: Build (Forge 1.7.10)
 
 on:
   push:
-    branches: [ main, dev, "1.**" ]
+    branches: [ '1.7.10', 'claude/**' ]
+  pull_request:
+    branches: [ '1.7.10' ]
   workflow_dispatch:
-    inputs:
-      skip_maven_publish:
-        description: 'Skip Maven publishing'
-        required: true
-        default: 'false'
 
 jobs:
   build:
-    if: |
-      !contains(github.event.head_commit.message, '[ciskip]')
-    uses: FTBTeam/mods-meta/.github/workflows/standard-release.yml@main
-    with:
-      curse-publish-task: ""
-      maven-snapshots: true
-      java-version: 25
-    secrets:
-      ftb-maven-token: ${{ secrets.FTB_MAVEN_TOKEN }}
-      saps-token: ${{ secrets.SAPS_TOKEN }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the GTNH convention derives the version from git tags
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          # 25: the Gradle daemon (gradle/gradle-daemon-jvm.properties) and the modern sources JVM Downgrader takes.
+          java-version: |
+            21
+            25
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # FTB Chunks depends on the FTB Library and FTB Teams 1.7.10 ports, published to Maven Local from their
+      # repositories.
+      - uses: actions/checkout@v4
+        with:
+          repository: Akashiic/FTB-Library
+          ref: claude/optimistic-cray-vdutxh
+          path: ftb-library
+          fetch-depth: 0
+
+      - name: FTB Library to Maven Local
+        working-directory: ftb-library
+        run: VERSION=0.1.0-port ./gradlew publishToMavenLocal
+
+      - uses: actions/checkout@v4
+        with:
+          repository: Akashiic/FTB-Teams
+          ref: claude/optimistic-cray-vdutxh
+          path: ftb-teams
+          fetch-depth: 0
+
+      - name: FTB Teams to Maven Local
+        working-directory: ftb-teams
+        run: VERSION=0.1.0-port ./gradlew publishToMavenLocal
+
+      - name: Version for untagged builds
+        if: github.ref_type != 'tag'
+        run: echo "VERSION=0.1.0-dev-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+
+      - name: Build (spotless, compile, downgrade, tests)
+        run: ./gradlew build
+
+      - name: JVM Downgrader stubs present in GTNHLib 0.12.11's API
+        run: scripts/check-jvmdg-stubs.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ftbchunks-mod
+          if-no-files-found: error
+          path: |
+            build/libs/ftbchunks-*.jar
+            !build/libs/*-dev.jar
+            !build/libs/*-predowngrade.jar
+            !build/libs/*-sources.jar

@@ -1,0 +1,26 @@
+/*
+ * Dependencies of FTB Chunks for Forge 1.7.10.
+ * The GTNH convention adds Minecraft, Forge, the UniMixins annotation processor and JVM Downgrader.
+ */
+dependencies {
+    // FTB Library 1.7.10 port (Akashiic/FTB-Library), which brings GTNHLib.
+    api("dev.ftb.mods.ftblibrary:FTB-Library:0.1.0-port:dev")
+    api("dev.ftb.mods.ftbteams:FTB-Teams:0.1.0-port:dev")
+    // FTB Library embeds JSON5 in its release jar; its dev jar does not.
+    compileOnly("de.marhali:json5-java:3.0.0")
+    runtimeOnlyNonPublishable("de.marhali:json5-java:3.0.0")
+
+    // Upstream annotations (JSpecify, JetBrains); not needed at runtime.
+    compileOnly("org.jspecify:jspecify:1.0.0")
+    compileOnly("org.jetbrains:annotations:24.1.0")
+    testCompileOnly("org.jspecify:jspecify:1.0.0")
+
+    // GTNHLib downloads these at launch (META-INF/gtnhlib_deps.json); unit tests need them on the classpath.
+    testRuntimeOnly("it.unimi.dsi:fastutil:8.5.18")
+    testRuntimeOnly("com.mojang:brigadier:1.0.18")
+    testRuntimeOnly("com.github.GTNewHorizons:DataFixerUpper-J8:10.0.21-2:preshadow")
+    testRuntimeOnly("de.marhali:json5-java:3.0.0")
+
+    testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.10.2")
+}
