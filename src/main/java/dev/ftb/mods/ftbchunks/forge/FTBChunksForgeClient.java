@@ -43,6 +43,16 @@ public final class FTBChunksForgeClient {
 
     static void onClientStarted() {
         FTBChunksClient.INSTANCE.onClientStarted(Minecraft.getMinecraft());
+
+        if (Platform.get()
+            .isDev()) {
+            // development-only client test harness (not in the release jar)
+            try {
+                Class.forName("dev.ftb.mods.ftbchunks.dev.ChunksClientHarness")
+                    .getMethod("start")
+                    .invoke(null);
+            } catch (ReflectiveOperationException ignored) {}
+        }
     }
 
     private static void registerEventPosters() {
