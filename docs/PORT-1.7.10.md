@@ -91,5 +91,15 @@ Anything not verified in game is "to be checked".
   world and the large map, the claim screen, claiming 9 chunks, force-loading one, the waypoint editor, the
   inventory sidebar column, the FTB Teams screen and the minimap draw correctly; a block in a claim of another team
   can't be dug (the "prevented" message shows above the hotbar), and entering it shows the team's name.
-* To be checked: the TEOF modpack (Angelica, JourneyMap, many fake players, CrucibleRPF), multiplayer with several
+* TEOF 6.7 single player (the pack's 226 mods plus these three, Java 8, Angelica on Mesa llvmpipe, launched outside
+  Gradle with a test jar, `-PkeepDevHarness` and `-Dftbchunks.harness=true`): the client starts (it crashed at start
+  before the Et Futurum piston fix), and the harness passes as in the dev client, in Portuguese; in the inventory,
+  AkashInvButtons' Redeem and Quests, then the map and claim buttons under them, the other sidebar buttons at the top
+  left, NEI's panels clear of them.
+* TEOF 6.7 and JourneyMap 6.0.2: in single player JourneyMap fails when a player joins (`IncompatibleClassChangeError`
+  on `com.mojang.serialization.DataResult`) and the world closes, with or without these mods: JourneyMap bundles an old
+  DataFixerUpper unrelocated, and GTNHLib 0.12.11 downloads GTNH's DataFixerUpper 10 for every pack, which wins. The
+  harness run above was made without JourneyMap. A matter for the pack (JourneyMap or GTNHLib version), not for this
+  port; on a dedicated server, to be checked.
+* To be checked: JourneyMap next to FTB Chunks, many fake players, CrucibleRPF, multiplayer with several
   teams and allies, fire/fluid/piston/mob protections in play, explosions, portals, waypoint beams and in-world icons.
