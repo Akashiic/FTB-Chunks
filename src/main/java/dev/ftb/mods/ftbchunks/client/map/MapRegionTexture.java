@@ -10,9 +10,7 @@ import org.jspecify.annotations.Nullable;
 
 import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
 import dev.ftb.mods.ftbchunks.client.FTBChunksClient;
-import dev.ftb.mods.ftbchunks.client.gui.map.ChunkScreen;
 import dev.ftb.mods.ftbchunks.util.RetryTracker;
-import dev.ftb.mods.ftblibrary.client.util.ClientUtils;
 
 public class MapRegionTexture {
 
@@ -21,7 +19,8 @@ public class MapRegionTexture {
     private final MapRegion region;
     private final ResourceLocation textureID;
 
-    private volatile boolean baking = false;
+    private boolean baking;
+    private boolean bakeRequested;
     @Nullable
     private DynamicTexture texture;
 
@@ -57,10 +56,19 @@ public class MapRegionTexture {
     }
 
     public void requestBake() {
-        if (isBaking() || !retryTracker.readyToTry()) {
+        bakeRequested = true;
+        bakeIfNeeded();
+    }
+
+    private void bakeIfNeeded() {
+        if (!bakeRequested || baking
+            || !retryTracker.readyToTry()
+            || region.dimension.getManager()
+                .isInvalid()) {
             return;
         }
 
+        bakeRequested = false;
         baking = true;
 
         RenderMapImageTask task = new RenderMapImageTask(
@@ -82,12 +90,21 @@ public class MapRegionTexture {
                     retryTracker.getDelay(),
                     ex);
             } finally {
-                baking = false;
+                Minecraft.getMinecraft()
+                    .func_152344_a(() -> {
+                        baking = false;
+                        // A claim may have changed after the running bake read this region.
+                        bakeIfNeeded();
+                    });
             }
         });
     }
 
     private void upload(MapImage image) {
+        if (region.dimension.getManager()
+            .isInvalid()) {
+            return;
+        }
         if (texture == null) {
             // First time - create texture (1.7.10: a GL texture of the image's size, pixels copied in below)
             texture = new DynamicTexture(image.getWidth(), image.getHeight());
@@ -98,11 +115,8 @@ public class MapRegionTexture {
         // copy the pixels and upload them
         System.arraycopy(image.pixels(), 0, texture.getTextureData(), 0, image.pixels().length);
         texture.updateDynamicTexture();
-        if (ClientUtils.getCurrentGuiAs(ChunkScreen.class) != null) {
-            // make sure displayed claims get updated promptly in the chunk mgmt screen
-            FTBChunksClient.INSTANCE.getMinimapRenderer()
-                .requestTextureRefresh();
-        }
+        FTBChunksClient.INSTANCE.getMinimapRenderer()
+            .requestTextureRefresh();
     }
 
     public void close() {

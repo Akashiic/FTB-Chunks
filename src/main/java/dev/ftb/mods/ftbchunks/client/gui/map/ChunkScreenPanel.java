@@ -57,6 +57,7 @@ import dev.ftb.mods.ftblibrary.modern.network.chat.MutableComponent;
 import dev.ftb.mods.ftblibrary.modern.server.permissions.Permissions;
 import dev.ftb.mods.ftblibrary.modern.util.Mth;
 import dev.ftb.mods.ftblibrary.modern.world.level.ChunkPos;
+import dev.ftb.mods.ftblibrary.modern.world.phys.Vec3;
 import dev.ftb.mods.ftblibrary.platform.network.Play2ServerNetworking;
 import dev.ftb.mods.ftblibrary.util.TimeUtils;
 import dev.ftb.mods.ftblibrary.util.TooltipList;
@@ -216,6 +217,9 @@ public class ChunkScreenPanel extends Panel {
         int sx = getX() + xPos;
         int sy = getY() + yPos;
 
+        // The claim screen uses this texture even when the HUD minimap is disabled.
+        FTBChunksClient.INSTANCE.getMinimapRenderer()
+            .refreshMinimapTextureIfNeeded(Vec3.position(player), chunkScreen.getDimension());
         graphics.blit(MinimapRegionCutoutTexture.ID, sx, sy, 0, 0, maxWidth, maxHeight, maxWidth, maxHeight);
 
         if (!InputConstants.isKeyDown(InputConstants.KEY_TAB)) {

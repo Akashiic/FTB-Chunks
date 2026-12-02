@@ -20,7 +20,6 @@ import dev.ftb.mods.ftblibrary.client.gui.widget.SimpleButton;
 import dev.ftb.mods.ftblibrary.client.gui.widget.ToggleableButton;
 import dev.ftb.mods.ftblibrary.client.icon.IconHelper;
 import dev.ftb.mods.ftblibrary.client.util.ClientPermissions;
-import dev.ftb.mods.ftblibrary.client.util.ClientUtils;
 import dev.ftb.mods.ftblibrary.icon.Color4I;
 import dev.ftb.mods.ftblibrary.icon.Icons;
 import dev.ftb.mods.ftblibrary.modern.ChatFormatting;
@@ -28,7 +27,6 @@ import dev.ftb.mods.ftblibrary.modern.client.gui.GuiGraphics;
 import dev.ftb.mods.ftblibrary.modern.network.chat.Component;
 import dev.ftb.mods.ftblibrary.modern.network.chat.MutableComponent;
 import dev.ftb.mods.ftblibrary.modern.server.permissions.Permissions;
-import dev.ftb.mods.ftblibrary.modern.world.phys.Vec3;
 import dev.ftb.mods.ftblibrary.platform.network.Play2ServerNetworking;
 import dev.ftb.mods.ftblibrary.util.TooltipList;
 import dev.ftb.mods.ftbteams.api.Team;
@@ -51,11 +49,6 @@ public class ChunkScreen extends AbstractThreePanelScreen<ChunkScreenPanel> {
             Component.translatable("ftbchunks.gui.large_map"),
             Icons.MAP,
             (_, _) -> LargeMapScreen.openMap());
-
-        // force a refresh of the minimap texture, which is what we use as the claim GUI background
-        // if player isn't rendering minimap for any reason, the dynamic texture may not be registered
-        FTBChunksClient.INSTANCE.getMinimapRenderer()
-            .refreshMinimapTextureNow(Vec3.position(ClientUtils.getClientPlayer()), dimension);
     }
 
     @Override
