@@ -222,8 +222,6 @@ public class MapRegion implements MapTask {
         // Update the region texture on the main thread
         Minecraft.getMinecraft()
             .func_152344_a(regionTexture::requestBake);
-        FTBChunksClient.INSTANCE.getMinimapRenderer()
-            .requestTextureRefresh();
     }
 
     public MapRegion offset(int x, int z) {

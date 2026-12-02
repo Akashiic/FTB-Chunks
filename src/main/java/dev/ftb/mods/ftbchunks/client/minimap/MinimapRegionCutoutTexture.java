@@ -14,8 +14,6 @@ import dev.ftb.mods.ftbchunks.client.map.MapRegion;
 import dev.ftb.mods.ftbchunks.client.map.MapRegionTexture;
 import dev.ftb.mods.ftbchunks.config.FTBChunksClientConfig;
 import dev.ftb.mods.ftblibrary.math.XZ;
-import dev.ftb.mods.ftblibrary.modern.resources.ResourceKey;
-import dev.ftb.mods.ftblibrary.modern.world.level.Level;
 
 /// The TILES x TILES chunks around the player, copied out of the region textures into one texture for the minimap.
 /// 1.7.10: a `DynamicTexture` (ARGB pixels kept in memory, as the region textures' are); the filter mode is set on
@@ -34,17 +32,7 @@ public class MinimapRegionCutoutTexture {
             .loadTexture(ID, texture);
     }
 
-    public void update(ResourceKey<Level> key, XZ chunkPos) {
-        if (MapDimension.getCurrent()
-            .isEmpty()) {
-            return;
-        }
-        MapDimension dim = MapDimension.getCurrent()
-            .get();
-        if (dim.dimension != key) {
-            return;
-        }
-
+    public void update(MapDimension dim, XZ chunkPos) {
         var size = FTBChunks.MINIMAP_SIZE;
         int[] image = texture.getTextureData();
         java.util.Arrays.fill(image, 0);
@@ -71,8 +59,9 @@ public class MinimapRegionCutoutTexture {
                 DynamicTexture dynamicTexture = regionTexture.bakedTexture();
 
                 if (dynamicTexture == null) {
-                    // Trigger baking if not already in progress
-                    regionTexture.requestBake();
+                    if (!regionTexture.isBaking()) {
+                        regionTexture.requestBake();
+                    }
                     continue;
                 }
 

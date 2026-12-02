@@ -13,6 +13,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.ResourceLocation;
 
+import org.jspecify.annotations.Nullable;
+
 import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
 import dev.ftb.mods.ftbchunks.api.client.event.AddMapIconEvent;
 import dev.ftb.mods.ftbchunks.api.client.event.AddMinimapLayerEvent;
@@ -41,8 +43,10 @@ import dev.ftb.mods.ftblibrary.modern.client.DeltaTracker;
 import dev.ftb.mods.ftblibrary.modern.client.Window;
 import dev.ftb.mods.ftblibrary.modern.client.gui.GuiGraphics;
 import dev.ftb.mods.ftblibrary.modern.resources.Identifiers;
+import dev.ftb.mods.ftblibrary.modern.resources.ResourceKey;
 import dev.ftb.mods.ftblibrary.modern.util.Mth;
 import dev.ftb.mods.ftblibrary.modern.util.Util;
+import dev.ftb.mods.ftblibrary.modern.world.level.Level;
 import dev.ftb.mods.ftblibrary.modern.world.phys.Vec3;
 import dev.ftb.mods.ftblibrary.platform.event.NativeEventPosting;
 import dev.ftb.mods.ftblibrary.util.Lazy;
@@ -55,6 +59,8 @@ public class MinimapRenderer {
 
     private final Lazy<MinimapRegionCutoutTexture> miniMapTexture = Lazy.of(MinimapRegionCutoutTexture::new);
     private XZ currentPlayerChunk = XZ.of(0, 0);
+    @Nullable
+    private ResourceKey<Level> textureDimension;
     private Vec3 currentPlayerPos = Vec3.ZERO;
     private Vec3 prevPlayerPos = Vec3.ZERO;
     private boolean textureRefreshRequested = true;
@@ -215,11 +221,13 @@ public class MinimapRenderer {
 
     public void refreshMinimapTextureIfNeeded(Vec3 playerPos, MapDimension dim) {
         XZ playerChunkPos = new XZ(Mth.floor(playerPos.x) >> 4, Mth.floor(playerPos.z) >> 4);
-        if (!playerChunkPos.equals(currentPlayerChunk) || textureRefreshRequested) {
+        if (textureRefreshRequested || !playerChunkPos.equals(currentPlayerChunk)
+            || !dim.dimension.equals(textureDimension)) {
             textureRefreshRequested = false;
             currentPlayerChunk = playerChunkPos;
+            textureDimension = dim.dimension;
             miniMapTexture.get()
-                .update(dim.dimension, currentPlayerChunk);
+                .update(dim, currentPlayerChunk);
         }
     }
 

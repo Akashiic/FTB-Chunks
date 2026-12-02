@@ -13,6 +13,8 @@ import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiMainMenu;
 import net.minecraft.client.gui.inventory.GuiInventory;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.init.Blocks;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ScreenShotHelper;
 import net.minecraft.world.WorldServer;
@@ -23,17 +25,27 @@ import net.minecraftforge.common.MinecraftForge;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
+import dev.ftb.mods.ftbchunks.FTBChunks;
 import dev.ftb.mods.ftbchunks.api.event.ChunkChangeEvent;
 import dev.ftb.mods.ftbchunks.client.gui.WaypointEditorScreen;
 import dev.ftb.mods.ftbchunks.client.gui.map.ChunkScreen;
 import dev.ftb.mods.ftbchunks.client.gui.map.LargeMapScreen;
 import dev.ftb.mods.ftbchunks.client.map.MapDimension;
 import dev.ftb.mods.ftbchunks.client.map.MapManager;
+import dev.ftb.mods.ftbchunks.client.minimap.MinimapRegionCutoutTexture;
+import dev.ftb.mods.ftbchunks.config.FTBChunksClientConfig;
 import dev.ftb.mods.ftbchunks.net.RequestChunkChangePacket;
+import dev.ftb.mods.ftbchunks.util.FTBCUtils;
+import dev.ftb.mods.ftblibrary.client.util.ClientUtils;
 import dev.ftb.mods.ftblibrary.math.XZ;
+import dev.ftb.mods.ftblibrary.modern.core.BlockPos;
+import dev.ftb.mods.ftblibrary.modern.server.ServerCompat;
+import dev.ftb.mods.ftblibrary.modern.world.level.ChunkPos;
+import dev.ftb.mods.ftblibrary.platform.forge.ServerTasks;
 import dev.ftb.mods.ftblibrary.platform.network.Play2ServerNetworking;
 import dev.ftb.mods.ftbteams.api.FTBTeamsAPI;
 import dev.ftb.mods.ftbteams.api.Team;
+import dev.ftb.mods.ftbteams.api.property.TeamProperties;
 import dev.ftb.mods.ftbteams.net.OpenGUIMessage;
 
 /// Development-only client test (never in the release jar: `shadowJar` excludes `dev/**`). With a file
@@ -55,6 +67,9 @@ public final class ChunksClientHarness {
     private int claimZ;
     private int targetY;
     private Block targetBlock;
+    private XZ netherClaim;
+    private int netherClaimColor;
+    private Boolean originalMinimapEnabled;
 
     public static void start() {
         File marker = new File(Minecraft.getMinecraft().mcDataDir, "ftbchunks-harness");
@@ -288,6 +303,66 @@ public final class ChunksClientHarness {
                         next();
                     }
                 }
+                case 14 -> {
+                    // Stand above the Nether roof, in chunk 31. The test claim is across the region boundary.
+                    String name = mc.thePlayer.getCommandSenderName();
+                    ServerTasks.schedule(() -> {
+                        MinecraftServer server = MinecraftServer.getServer();
+                        WorldServer nether = server.worldServerForDimension(-1);
+                        nether.setBlock(504, 144, 8, Blocks.stone);
+                        FTBCUtils.teleportPlayer(ServerCompat.player(server, name), nether, 504.5, 145, 8.5);
+                    });
+                    next();
+                }
+                case 15 -> {
+                    if (stepTicks > 600) {
+                        throw new IllegalStateException("Client did not finish loading the Nether");
+                    }
+                    ChunkPos playerChunk = ChunkPos.containing(BlockPos.of(mc.thePlayer));
+                    if (mc.thePlayer.dimension == -1 && mc.currentScreen == null
+                        && playerChunk.x() == 31
+                        && playerChunk.z() == 0
+                        && stepTicks >= 100) {
+                        originalMinimapEnabled = FTBChunksClientConfig.MINIMAP_ENABLED.get();
+                        FTBChunksClientConfig.MINIMAP_ENABLED.set(false);
+                        netherClaim = XZ.of(playerChunk.x() + 1, playerChunk.z());
+                        netherClaimColor = 0xFF000000 | FTBTeamsAPI.api()
+                            .getClientManager()
+                            .selfTeam()
+                            .getProperty(TeamProperties.COLOR)
+                            .rgb();
+                        ChunkScreen.openChunkScreen();
+                        next();
+                    }
+                }
+                case 16 -> {
+                    if (stepTicks == 40) {
+                        if (netherClaimPixel(mc) == netherClaimColor) {
+                            throw new IllegalStateException("Nether test chunk is already claimed; use a fresh world");
+                        }
+                        shot("nether-claim-before");
+                        changeNetherClaim(ChunkChangeEvent.Operation.CLAIM);
+                        next();
+                    }
+                }
+                case 17 -> {
+                    if (netherClaimPixel(mc) == netherClaimColor) {
+                        shot("nether-claim-after");
+                        changeNetherClaim(ChunkChangeEvent.Operation.UNCLAIM);
+                        next();
+                    } else if (stepTicks > 160) {
+                        throw new IllegalStateException("Claim colour did not appear in the open Nether claim screen");
+                    }
+                }
+                case 18 -> {
+                    if (netherClaimPixel(mc) != netherClaimColor) {
+                        shot("nether-unclaim-after");
+                        log("Nether claim and unclaim rendered in the open claim screen with the HUD minimap disabled");
+                        next();
+                    } else if (stepTicks > 160) {
+                        throw new IllegalStateException("Claim colour did not clear in the open Nether claim screen");
+                    }
+                }
                 default -> {
                     if (stepTicks == 20) {
                         finish(mc);
@@ -303,12 +378,35 @@ public final class ChunksClientHarness {
         }
     }
 
+    private void changeNetherClaim(ChunkChangeEvent.Operation operation) {
+        log("Nether " + operation + " requested for " + netherClaim);
+        Play2ServerNetworking
+            .send(new RequestChunkChangePacket(operation, Set.of(netherClaim), false, Optional.empty()));
+    }
+
+    private int netherClaimPixel(Minecraft mc) {
+        if (ClientUtils.getCurrentGuiAs(ChunkScreen.class) == null || mc.thePlayer.dimension != -1) {
+            throw new IllegalStateException(
+                "Expected the Nether claim screen, got " + mc.currentScreen
+                    + " in dimension "
+                    + mc.thePlayer.dimension);
+        }
+        DynamicTexture texture = (DynamicTexture) mc.getTextureManager()
+            .getTexture(MinimapRegionCutoutTexture.ID);
+        int x = (FTBChunks.TILE_OFFSET + 1) * FTBChunks.TILE_SIZE;
+        int z = FTBChunks.TILE_OFFSET * FTBChunks.TILE_SIZE;
+        return texture.getTextureData()[x + z * FTBChunks.MINIMAP_SIZE];
+    }
+
     private void next() {
         step++;
         stepTicks = 0;
     }
 
     private void finish(Minecraft mc) {
+        if (originalMinimapEnabled != null) {
+            FTBChunksClientConfig.MINIMAP_ENABLED.set(originalMinimapEnabled);
+        }
         log("done");
         try {
             Files.write(new File(mc.mcDataDir, "ftbchunks-harness.txt").toPath(), report, StandardCharsets.UTF_8);
