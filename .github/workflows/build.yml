@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Akashiic/FTB-Library
-          ref: claude/optimistic-cray-vdutxh
+          ref: '1.7.10'
           path: ftb-library
           fetch-depth: 0
 
@@ -41,7 +41,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Akashiic/FTB-Teams
-          ref: claude/optimistic-cray-vdutxh
+          ref: '1.7.10'
           path: ftb-teams
           fetch-depth: 0
 
