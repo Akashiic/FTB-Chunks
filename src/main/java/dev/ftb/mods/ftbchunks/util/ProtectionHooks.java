@@ -5,7 +5,6 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.util.DamageSource;
 
 import dev.ftb.mods.ftbchunks.FTBChunks;
-import dev.ftb.mods.ftbchunks.api.FTBChunksProperties;
 import dev.ftb.mods.ftbchunks.api.FTBChunksTags;
 import dev.ftb.mods.ftbchunks.api.Protection;
 import dev.ftb.mods.ftbchunks.config.FTBChunksWorldConfig;
@@ -70,9 +69,12 @@ public final class ProtectionHooks {
             .canExplosionsDamageTerrain()) {
             return true;
         }
-        return source.getEntity() instanceof EntityPlayerMP serverPlayer
-            && !manager.getBypassProtection(serverPlayer.getUniqueID())
-            && !cc.getTeamData()
-                .canPlayerUse(serverPlayer, FTBChunksProperties.NONLIVING_ENTITY_ATTACK_MODE);
+        return source.getEntity() instanceof EntityPlayerMP serverPlayer && manager.shouldPreventInteraction(
+            entity.worldObj,
+            serverPlayer,
+            InteractionHand.MAIN_HAND,
+            BlockPos.of(entity),
+            Protection.ATTACK_NONLIVING_ENTITY,
+            entity);
     }
 }

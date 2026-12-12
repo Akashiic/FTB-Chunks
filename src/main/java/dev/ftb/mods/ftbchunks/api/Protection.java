@@ -6,6 +6,7 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemFood;
 import net.minecraft.item.ItemPotion;
 import net.minecraft.item.ItemStack;
+import net.minecraft.world.World;
 
 import org.jspecify.annotations.Nullable;
 
@@ -27,9 +28,23 @@ public interface Protection {
     ProtectionPolicy getProtectionPolicy(EntityPlayerMP player, BlockPos pos, InteractionHand hand,
         @Nullable ClaimedChunk chunk, @Nullable Entity entity);
 
-    Protection EDIT_BLOCK = (player, pos, hand, chunk, entity) -> {
-        Block block = player.worldObj.getBlock(pos.getX(), pos.getY(), pos.getZ());
-        int meta = player.worldObj.getBlockMetadata(pos.getX(), pos.getY(), pos.getZ());
+    /** Forge can reuse a fake player across worlds. Block policies need the actual event world. */
+    @FunctionalInterface
+    interface WorldAware extends Protection {
+
+        ProtectionPolicy getProtectionPolicy(World world, EntityPlayerMP player, BlockPos pos, InteractionHand hand,
+            @Nullable ClaimedChunk chunk, @Nullable Entity entity);
+
+        @Override
+        default ProtectionPolicy getProtectionPolicy(EntityPlayerMP player, BlockPos pos, InteractionHand hand,
+            @Nullable ClaimedChunk chunk, @Nullable Entity entity) {
+            return getProtectionPolicy(player.worldObj, player, pos, hand, chunk, entity);
+        }
+    }
+
+    Protection EDIT_BLOCK = (WorldAware) (world, player, pos, hand, chunk, entity) -> {
+        Block block = world.getBlock(pos.getX(), pos.getY(), pos.getZ());
+        int meta = world.getBlockMetadata(pos.getX(), pos.getY(), pos.getZ());
 
         if (FTBChunksTags.Blocks.EDIT_WHITELIST_TAG.contains(block, meta)) {
             return ProtectionPolicy.ALLOW;
@@ -43,9 +58,9 @@ public interface Protection {
         return ProtectionPolicy.CHECK;
     };
 
-    Protection INTERACT_BLOCK = (player, pos, hand, chunk, entity) -> {
-        Block block = player.worldObj.getBlock(pos.getX(), pos.getY(), pos.getZ());
-        int meta = player.worldObj.getBlockMetadata(pos.getX(), pos.getY(), pos.getZ());
+    Protection INTERACT_BLOCK = (WorldAware) (world, player, pos, hand, chunk, entity) -> {
+        Block block = world.getBlock(pos.getX(), pos.getY(), pos.getZ());
+        int meta = world.getBlockMetadata(pos.getX(), pos.getY(), pos.getZ());
 
         if (FTBChunksTags.Blocks.INTERACT_WHITELIST_TAG.contains(block, meta)) {
             return ProtectionPolicy.ALLOW;
@@ -129,9 +144,9 @@ public interface Protection {
     };
 
     // for use on Fabric
-    Protection EDIT_AND_INTERACT_BLOCK = (player, pos, hand, chunk, entity) -> {
-        Block block = player.worldObj.getBlock(pos.getX(), pos.getY(), pos.getZ());
-        int meta = player.worldObj.getBlockMetadata(pos.getX(), pos.getY(), pos.getZ());
+    Protection EDIT_AND_INTERACT_BLOCK = (WorldAware) (world, player, pos, hand, chunk, entity) -> {
+        Block block = world.getBlock(pos.getX(), pos.getY(), pos.getZ());
+        int meta = world.getBlockMetadata(pos.getX(), pos.getY(), pos.getZ());
 
         if (FTBChunksTags.Blocks.INTERACT_WHITELIST_TAG.contains(block, meta)) {
             return ProtectionPolicy.ALLOW;

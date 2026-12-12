@@ -19,6 +19,8 @@ import net.minecraft.util.DamageSource;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.util.ForgeDirection;
+import net.minecraftforge.fluids.FluidContainerRegistry;
 
 import org.apache.commons.lang3.tuple.Pair;
 import org.apache.logging.log4j.LogManager;
@@ -44,8 +46,10 @@ import dev.ftb.mods.ftbchunks.data.LongRangePlayerTracker;
 import dev.ftb.mods.ftbchunks.data.PvPMode;
 import dev.ftb.mods.ftbchunks.net.FTBChunksNet;
 import dev.ftb.mods.ftbchunks.net.LoginDataPacket;
+import dev.ftb.mods.ftbchunks.net.MapWorldPacket;
 import dev.ftb.mods.ftbchunks.net.PlayerDeathPacket;
 import dev.ftb.mods.ftbchunks.net.PlayerVisibilityPacket;
+import dev.ftb.mods.ftbchunks.net.SendChunkPacket;
 import dev.ftb.mods.ftbchunks.net.SendGeneralDataPacket;
 import dev.ftb.mods.ftbchunks.net.SendManyChunksPacket;
 import dev.ftb.mods.ftbchunks.util.FTBCUtils;
@@ -99,6 +103,10 @@ public class FTBChunks {
 
     public static final XZ[] RELATIVE_SPIRAL_POSITIONS = new XZ[TILES * TILES];
 
+    private record PlayerMapWorld(World world, MapWorldPacket packet) {}
+
+    private final Map<UUID, PlayerMapWorld> playerWorlds = new HashMap<>();
+
     public FTBChunks() {
         FTBChunksAPI._init(FTBChunksAPIImpl.INSTANCE);
 
@@ -121,10 +129,10 @@ public class FTBChunks {
         }
     }
 
-    private boolean preventInteraction(@Nullable Entity actor, InteractionHand hand, BlockPos pos,
+    private boolean preventInteraction(World level, @Nullable Entity actor, InteractionHand hand, BlockPos pos,
         Protection protection, @Nullable Entity targetEntity) {
         return ClaimedChunkManagerImpl.getInstance()
-            .shouldPreventInteraction(actor, hand, pos, protection, targetEntity);
+            .shouldPreventInteraction(level, actor, hand, pos, protection, targetEntity);
     }
 
     public InteractionResult playerAttackEntity(EntityPlayer player, InteractionHand interactionHand, Entity entity) {
@@ -132,6 +140,7 @@ public class FTBChunks {
         // this is for preventing griefing of entities like paintings & item frames
         if (player instanceof EntityPlayerMP) {
             if (isNonLivingOrArmorStand(entity) && preventInteraction(
+                entity.worldObj,
                 player,
                 interactionHand,
                 BlockPos.of(entity),
@@ -200,6 +209,8 @@ public class FTBChunks {
     }
 
     private void onTeamManagerDestroyed() {
+        playerWorlds.clear();
+        ClaimVisibilityOverride.INSTANCE.clear();
         ClaimedChunkManagerImpl.shutdown();
     }
 
@@ -225,54 +236,14 @@ public class FTBChunks {
         UUID managerId = FTBTeamsAPI.api()
             .getManager()
             .getId();
-        Server2PlayNetworking.send(player, new LoginDataPacket(managerId));
+        MapWorldPacket mapWorld = MapWorldPacket.of(managerId, player.worldObj);
+        playerWorlds.put(player.getUniqueID(), new PlayerMapWorld(player.worldObj, mapWorld));
+        Server2PlayNetworking.send(player, new LoginDataPacket(mapWorld));
         SendGeneralDataPacket.send(data, player);
         FTBChunks.LOGGER.debug("team data sent to {}", playerId);
 
         long now = System.currentTimeMillis();
-        Map<Pair<ResourceKey<Level>, UUID>, List<ChunkSyncInfo>> chunksToSend = new HashMap<>();
-
-        for (ClaimedChunkImpl chunk : ClaimedChunkManagerImpl.getInstance()
-            .getAllClaimedChunks()) {
-            chunksToSend.computeIfAbsent(
-                Pair.of(
-                    chunk.getPos()
-                        .dimension(),
-                    chunk.getTeamData()
-                        .getTeamId()),
-                s -> new ArrayList<>())
-                .add(
-                    ChunkSyncInfo.create(
-                        now,
-                        chunk.getPos()
-                            .x(),
-                        chunk.getPos()
-                            .z(),
-                        chunk));
-        }
-
-        boolean hasAdminBypass = FTBChunksAPI.api()
-            .getManager()
-            .getBypassProtection(
-                eventData.player()
-                    .getUniqueID());
-        chunksToSend.forEach((dimensionAndId, chunkPackets) -> {
-            FTBTeamsAPI.api()
-                .getManager()
-                .getTeamByID(dimensionAndId.getRight())
-                .ifPresent(team -> {
-                    ChunkTeamDataImpl teamData = ClaimedChunkManagerImpl.getInstance()
-                        .getOrCreateData(team);
-                    if (teamData.canPlayerUse(player, FTBChunksProperties.CLAIM_VISIBILITY) || hasAdminBypass) {
-                        SendManyChunksPacket packet = new SendManyChunksPacket(
-                            dimensionAndId.getLeft(),
-                            dimensionAndId.getRight(),
-                            chunkPackets);
-                        Server2PlayNetworking.send(player, packet);
-                    }
-                });
-        });
-        FTBChunks.LOGGER.debug("claimed chunk data sent to {}", playerId);
+        boolean hasAdminBypass = syncClaims(player, now, mapWorld);
 
         if (hasAdminBypass) {
             ServerCompat.sendSystemMessage(
@@ -296,7 +267,82 @@ public class FTBChunks {
         FTBChunks.LOGGER.debug("visible player list sent to {}", playerId);
     }
 
+    private boolean syncClaims(EntityPlayerMP player, long now, MapWorldPacket mapWorld) {
+        Map<Pair<ResourceKey<Level>, UUID>, List<ChunkSyncInfo>> chunksToSend = new HashMap<>();
+
+        for (ClaimedChunkImpl chunk : ClaimedChunkManagerImpl.getInstance()
+            .getAllClaimedChunks()) {
+            if (mapWorld.worldId()
+                .isPresent()
+                && !mapWorld.dimension()
+                    .equals(
+                        chunk.getPos()
+                            .dimension())) {
+                continue;
+            }
+            chunksToSend.computeIfAbsent(
+                Pair.of(
+                    chunk.getPos()
+                        .dimension(),
+                    chunk.getTeamData()
+                        .getTeamId()),
+                s -> new ArrayList<>())
+                .add(
+                    ChunkSyncInfo.create(
+                        now,
+                        chunk.getPos()
+                            .x(),
+                        chunk.getPos()
+                            .z(),
+                        chunk));
+        }
+
+        boolean hasAdminBypass = FTBChunksAPI.api()
+            .getManager()
+            .getBypassProtection(player.getUniqueID());
+        chunksToSend.forEach((dimensionAndId, chunkPackets) -> {
+            FTBTeamsAPI.api()
+                .getManager()
+                .getTeamByID(dimensionAndId.getRight())
+                .ifPresent(team -> {
+                    ChunkTeamDataImpl teamData = ClaimedChunkManagerImpl.getInstance()
+                        .getOrCreateData(team);
+                    if (SendChunkPacket.hasVisibility(teamData, player)) {
+                        SendManyChunksPacket packet = new SendManyChunksPacket(
+                            dimensionAndId.getLeft(),
+                            dimensionAndId.getRight(),
+                            chunkPackets);
+                        Server2PlayNetworking.send(player, packet);
+                    }
+                });
+        });
+        FTBChunks.LOGGER.debug("claimed chunk data sent to {}", player.getUniqueID());
+        return hasAdminBypass;
+    }
+
+    public void syncMapWorld(EntityPlayerMP player) {
+        PlayerMapWorld previous = playerWorlds.get(player.getUniqueID());
+        if (previous == null) {
+            return;
+        }
+        MapWorldPacket packet = MapWorldPacket.of(
+            previous.packet()
+                .serverId(),
+            player.worldObj);
+        playerWorlds.put(player.getUniqueID(), new PlayerMapWorld(player.worldObj, packet));
+        Server2PlayNetworking.send(player, packet);
+        // A scoped map has its own in-memory claim overlay.
+        if (!packet.worldId()
+            .equals(
+                previous.packet()
+                    .worldId())) {
+            syncClaims(player, System.currentTimeMillis(), packet);
+        }
+    }
+
     public void onPlayerLogout(EntityPlayerMP player) {
+        playerWorlds.remove(player.getUniqueID());
+        ClaimVisibilityOverride.INSTANCE.remove(player);
         if (!FTBTeamsAPI.api()
             .isManagerLoaded()
             || !FTBChunksAPI.api()
@@ -348,7 +394,7 @@ public class FTBChunks {
         int face) {
         var prot = FTBChunksAPIImpl.INSTANCE.getProtectionImplementations()
             .blockBreakProtection();
-        if (player instanceof EntityPlayerMP && preventInteraction(player, hand, pos, prot, null)) {
+        if (player instanceof EntityPlayerMP && preventInteraction(level, player, hand, pos, prot, null)) {
             return InteractionResult.FAIL;
         }
 
@@ -356,6 +402,11 @@ public class FTBChunks {
     }
 
     public InteractionResult blockRightClick(EntityPlayer player, InteractionHand hand, BlockPos pos, int face) {
+        return blockRightClick(player, player.worldObj, hand, pos, face);
+    }
+
+    public InteractionResult blockRightClick(EntityPlayer player, World level, InteractionHand hand, BlockPos pos,
+        int face) {
         if (player instanceof EntityPlayerMP sp) {
             ItemStack held = InteractionHand.itemInHand(sp, hand);
             boolean blockItem = held != null && held.getItem() instanceof ItemBlock;
@@ -364,8 +415,9 @@ public class FTBChunks {
             // is prevented
             // but necessary - https://github.com/FTBTeam/FTB-Mods-Issues/issues/1752
             var prot = FTBChunksAPIImpl.INSTANCE.getProtectionImplementations();
-            if (mgr.shouldPreventInteraction(player, hand, pos, prot.blockInteractProtection(), null)
-                || blockItem && mgr.shouldPreventInteraction(player, hand, pos, prot.blockPlaceProtection(), null)) {
+            if (mgr.shouldPreventInteraction(level, player, hand, pos, prot.blockInteractProtection(), null)
+                || blockItem
+                    && mgr.shouldPreventInteraction(level, player, hand, pos, prot.blockPlaceProtection(), null)) {
                 FTBCUtils.forceHeldItemSync(sp, hand);
                 return InteractionResult.FAIL;
             }
@@ -375,7 +427,12 @@ public class FTBChunks {
     }
 
     public InteractionResult itemRightClick(EntityPlayer player, InteractionHand hand) {
+        return itemRightClick(player, player.worldObj, hand);
+    }
+
+    public InteractionResult itemRightClick(EntityPlayer player, World level, InteractionHand hand) {
         if (player instanceof EntityPlayerMP sp && preventInteraction(
+            level,
             player,
             hand,
             BlockPos.containing(player.posX, player.posY + player.getEyeHeight(), player.posZ),
@@ -389,22 +446,27 @@ public class FTBChunks {
     }
 
     public boolean interactEntity(EntityPlayer player, Entity entity, InteractionHand hand) {
-        return !(player instanceof EntityPlayerMP)
-            || !preventInteraction(player, hand, BlockPos.of(entity), Protection.INTERACT_ENTITY, entity);
+        return !(player instanceof EntityPlayerMP) || !preventInteraction(
+            entity.worldObj,
+            player,
+            hand,
+            BlockPos.of(entity),
+            Protection.INTERACT_ENTITY,
+            entity);
     }
 
-    public boolean blockBreak(World ignoredLevel, BlockPos pos, EntityPlayer player) {
+    public boolean blockBreak(World level, BlockPos pos, EntityPlayer player) {
         if (player instanceof EntityPlayerMP) {
             var prot = FTBChunksAPIImpl.INSTANCE.getProtectionImplementations()
                 .blockBreakProtection();
-            return !preventInteraction(player, InteractionHand.MAIN_HAND, pos, prot, null);
+            return !preventInteraction(level, player, InteractionHand.MAIN_HAND, pos, prot, null);
         }
         return true;
     }
 
-    public boolean blockPlace(World ignoredLevel, BlockPos pos, @Nullable Entity entity, Protection protection) {
+    public boolean blockPlace(World level, BlockPos pos, @Nullable Entity entity, Protection protection) {
         if (entity instanceof EntityPlayerMP sp
-            && preventInteraction(entity, InteractionHand.MAIN_HAND, pos, protection, null)) {
+            && preventInteraction(level, entity, InteractionHand.MAIN_HAND, pos, protection, null)) {
             FTBCUtils.forceHeldItemSync(sp, InteractionHand.MAIN_HAND);
             return false;
         }
@@ -412,18 +474,22 @@ public class FTBChunks {
         return true;
     }
 
-    public InteractionResult fillBucket(EntityPlayer player, World level, ItemStack emptyBucket,
+    public InteractionResult fillBucket(EntityPlayer player, World level, ItemStack bucket,
         @Nullable MovingObjectPosition target) {
         if (player instanceof EntityPlayerMP && target != null
             && target.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK) {
             InteractionHand hand = InteractionHand.MAIN_HAND;
-            if (preventInteraction(
-                player,
-                hand,
-                new BlockPos(target.blockX, target.blockY, target.blockZ),
-                Protection.EDIT_FLUID,
-                null)) {
+            BlockPos clicked = new BlockPos(target.blockX, target.blockY, target.blockZ);
+            if (preventInteraction(level, player, hand, clicked, Protection.EDIT_FLUID, null)) {
                 return InteractionResult.FAIL;
+            }
+            // Filled buckets place on the adjacent face, possibly across a claim boundary.
+            if (FluidContainerRegistry.isFilledContainer(bucket)) {
+                ForgeDirection side = ForgeDirection.getOrientation(target.sideHit);
+                BlockPos destination = clicked.offset(side.offsetX, side.offsetY, side.offsetZ);
+                if (preventInteraction(level, player, hand, destination, Protection.EDIT_FLUID, null)) {
+                    return InteractionResult.FAIL;
+                }
             }
         }
 
@@ -431,8 +497,13 @@ public class FTBChunks {
     }
 
     public boolean canFarmlandTrample(Entity entity, BlockPos pos) {
-        return !(entity instanceof EntityPlayerMP)
-            || !preventInteraction(entity, InteractionHand.MAIN_HAND, pos, Protection.EDIT_BLOCK, null);
+        return !(entity instanceof EntityPlayerMP) || !preventInteraction(
+            entity.worldObj,
+            entity,
+            InteractionHand.MAIN_HAND,
+            pos,
+            Protection.EDIT_BLOCK,
+            null);
     }
 
     /// Upstream checks the spawn reason (natural, spawner, structure...); 1.7.10's `CheckSpawn` event fires for natural
@@ -660,10 +731,6 @@ public class FTBChunks {
                     .getOrCreateData(event.team());
                 teamData.syncChunksToAll(server);
             }
-
-            ClaimedChunkManagerImpl.getInstance()
-                .getOrCreateData(event.team())
-                .clearFakePlayerNameCache();
         }
     }
 
@@ -690,6 +757,13 @@ public class FTBChunks {
     }
 
     public void serverTickPost(MinecraftServer minecraftServer) {
+        // Bukkit teleports between overworlds need not fire Forge's dimension event.
+        for (EntityPlayerMP player : ServerCompat.players(minecraftServer)) {
+            PlayerMapWorld previous = playerWorlds.get(player.getUniqueID());
+            if (previous != null && previous.world() != player.worldObj) {
+                syncMapWorld(player);
+            }
+        }
         ClaimExpirationManager.INSTANCE.tick(minecraftServer);
         LongRangePlayerTracker.INSTANCE.tick(minecraftServer);
     }

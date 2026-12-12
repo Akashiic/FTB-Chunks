@@ -28,7 +28,12 @@ public enum ClaimVisibilityOverride {
         return visibilityOverride.remove(player.getUniqueID());
     }
 
+    public void clear() {
+        visibilityOverride.clear();
+    }
+
     public boolean hasVisibility(EntityPlayer player, Team team) {
-        return visibilityOverride.get(player.getUniqueID()) == team.getTeamId();
+        return team.getTeamId()
+            .equals(visibilityOverride.get(player.getUniqueID()));
     }
 }

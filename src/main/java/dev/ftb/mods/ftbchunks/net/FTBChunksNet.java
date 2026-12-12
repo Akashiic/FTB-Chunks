@@ -30,6 +30,7 @@ public class FTBChunksNet {
         NetworkHelper
             .registerS2C(LoadedChunkViewPacket.TYPE, LoadedChunkViewPacket.STREAM_CODEC, LoadedChunkViewPacket::handle);
         NetworkHelper.registerS2C(LoginDataPacket.TYPE, LoginDataPacket.STREAM_CODEC, LoginDataPacket::handle);
+        NetworkHelper.registerS2C(MapWorldPacket.TYPE, MapWorldPacket.STREAM_CODEC, MapWorldPacket::handle);
         NetworkHelper.registerS2C(PlayerDeathPacket.TYPE, PlayerDeathPacket.STREAM_CODEC, PlayerDeathPacket::handle);
         NetworkHelper.registerS2C(
             PlayerVisibilityPacket.TYPE,

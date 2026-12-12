@@ -5,6 +5,7 @@ import java.util.Collections;
 
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.world.World;
 
 import dev.ftb.mods.ftbchunks.FTBChunks;
 import dev.ftb.mods.ftbchunks.api.ChunkTeamData;
@@ -274,12 +275,12 @@ public interface FTBChunksWorldConfig {
     }
 
     static boolean noWilderness(EntityPlayerMP player) {
-        if (player != null) {
-            return DimensionFilter.isNoWildernessDimension(Level.dimension(player.worldObj))
-                || PermissionsHelper.getNoWilderness(player, NO_WILDERNESS.get());
-        }
+        return player == null ? NO_WILDERNESS.get() : noWilderness(player, player.worldObj);
+    }
 
-        return NO_WILDERNESS.get();
+    static boolean noWilderness(EntityPlayerMP player, World world) {
+        return DimensionFilter.isNoWildernessDimension(Level.dimension(world))
+            || PermissionsHelper.getNoWilderness(player, NO_WILDERNESS.get());
     }
 
     static boolean playerHasMapStage(EntityPlayer player) {

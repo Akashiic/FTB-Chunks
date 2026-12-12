@@ -9,10 +9,10 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import java.util.stream.Collectors;
 
 import net.minecraft.entity.player.EntityPlayer;
@@ -22,7 +22,6 @@ import net.minecraft.world.WorldServer;
 
 import org.jspecify.annotations.Nullable;
 
-import com.mojang.authlib.GameProfile;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
@@ -36,6 +35,7 @@ import dev.ftb.mods.ftbchunks.api.ClaimedChunk;
 import dev.ftb.mods.ftbchunks.api.FTBChunksProperties;
 import dev.ftb.mods.ftbchunks.api.event.ChunkChangeEvent;
 import dev.ftb.mods.ftbchunks.config.FTBChunksWorldConfig;
+import dev.ftb.mods.ftbchunks.net.SendChunkPacket;
 import dev.ftb.mods.ftbchunks.net.SendGeneralDataPacket;
 import dev.ftb.mods.ftbchunks.net.SendManyChunksPacket;
 import dev.ftb.mods.ftbchunks.util.DimensionFilter;
@@ -76,13 +76,11 @@ public class ChunkTeamDataImpl implements ChunkTeamData {
     private Boolean canForceLoadChunks;
     private final Map<UUID, TeamMemberData> memberData;
 
-    private int prevChunkX = Integer.MAX_VALUE;
-    private int prevChunkZ = Integer.MAX_VALUE;
-    private String lastChunkID = "";
+    private record Territory(ResourceKey<Level> dimension, UUID owner) {}
+
+    private final Map<EntityPlayer, Territory> lastTerritory = new WeakHashMap<>();
     private long lastLoginTime;
 
-    @Nullable
-    private Set<String> fakePlayerNameCache;
     @Nullable
     private Collection<ClaimedChunkImpl> claimedChunkCache;
     @Nullable
@@ -347,53 +345,21 @@ public class ChunkTeamDataImpl implements ChunkTeamData {
         if (Platform.get()
             .misc()
             .isFakePlayer(player)) {
-            return canFakePlayerUse(player, mode);
+            return FakePlayerAccess.canUse(
+                mode,
+                player.getGameProfile(),
+                team.getProperty(FTBChunksProperties.ALLOW_ALL_FAKE_PLAYERS),
+                team.getProperty(FTBChunksProperties.ALLOW_FAKE_PLAYERS_BY_ID),
+                team.getProperty(FTBChunksProperties.ALLOW_NAMED_FAKE_PLAYERS),
+                this::isAlly,
+                id -> team.getRankForPlayer(id)
+                    .isMemberOrBetter());
         } else if (mode == PrivacyMode.ALLIES) {
             return isAlly(player.getUniqueID());
         } else {
             return team.getRankForPlayer(player.getUniqueID())
                 .isMemberOrBetter();
         }
-    }
-
-    private boolean canFakePlayerUse(EntityPlayer player, PrivacyMode mode) {
-        if (team.getProperty(FTBChunksProperties.ALLOW_ALL_FAKE_PLAYERS)) {
-            return mode == PrivacyMode.ALLIES;
-        }
-
-        boolean checkById = team.getProperty(FTBChunksProperties.ALLOW_FAKE_PLAYERS_BY_ID);
-        if (mode == PrivacyMode.ALLIES) {
-            return checkById && isAlly(player.getUniqueID()) || fakePlayerMatches(player.getGameProfile());
-        } else if (mode == PrivacyMode.PRIVATE) {
-            return checkById && team.getRankForPlayer(player.getUniqueID())
-                .isMemberOrBetter();
-        }
-
-        return false;
-    }
-
-    private boolean fakePlayerMatches(GameProfile profile) {
-        return profile.getName() != null && getCachedFakePlayerNames().contains(
-            profile.getName()
-                .toLowerCase(Locale.ROOT))
-            || profile.getId() != null && getCachedFakePlayerNames().contains(
-                profile.getId()
-                    .toString()
-                    .toLowerCase(Locale.ROOT));
-    }
-
-    private Set<String> getCachedFakePlayerNames() {
-        if (fakePlayerNameCache == null) {
-            fakePlayerNameCache = team.getProperty(FTBChunksProperties.ALLOW_NAMED_FAKE_PLAYERS)
-                .stream()
-                .map(s -> s.toLowerCase(Locale.ROOT))
-                .collect(Collectors.toSet());
-        }
-        return fakePlayerNameCache;
-    }
-
-    public void clearFakePlayerNameCache() {
-        fakePlayerNameCache = null;
     }
 
     public Json5Object toJson() {
@@ -483,7 +449,7 @@ public class ChunkTeamDataImpl implements ChunkTeamData {
                     .forEach((key, el) -> {
                         try {
                             UUID id = UUID.fromString(key);
-                            if (id != Util.NIL_UUID) {
+                            if (!Util.NIL_UUID.equals(id)) {
                                 memberData.put(id, TeamMemberData.fromJson(el.getAsJson5Object()));
                             }
                         } catch (IllegalArgumentException e) {
@@ -495,12 +461,20 @@ public class ChunkTeamDataImpl implements ChunkTeamData {
         Json5Util.getJson5Object(json, "prevented_access")
             .ifPresent(accessJson -> {
                 accessJson.asMap()
-                    .forEach(
-                        (key, el) -> preventedAccess.put(
-                            UUID.fromString(key),
-                            PreventedAccess.CODEC.parse(Json5Ops.INSTANCE, el)
-                                .result()
-                                .orElseThrow()));
+                    .forEach((key, el) -> {
+                        try {
+                            UUID id = UUID.fromString(key);
+                            var parsed = PreventedAccess.CODEC.parse(Json5Ops.INSTANCE, el)
+                                .result();
+                            if (parsed.isPresent()) {
+                                preventedAccess.put(id, parsed.get());
+                            } else {
+                                FTBChunks.LOGGER.warn("Ignoring invalid prevented access record for {}", key);
+                            }
+                        } catch (IllegalArgumentException e) {
+                            FTBChunks.LOGGER.warn("Ignoring invalid prevented access UUID {}", key);
+                        }
+                    });
                 prunePreventedLog();
             });
     }
@@ -594,6 +568,7 @@ public class ChunkTeamDataImpl implements ChunkTeamData {
                 Json5Util.save(file, toJson());
                 shouldSave = false;
             } catch (IOException e) {
+                markDirty();
                 FTBChunks.LOGGER.error("Failed to save chunk team data for team {}", team.getId(), e);
             }
         }
@@ -815,45 +790,34 @@ public class ChunkTeamDataImpl implements ChunkTeamData {
 
     public void deleteMemberData(UUID playerId) {
         if (memberData.remove(playerId) != null) {
+            canForceLoadChunks = null;
+            manager.clearForceLoadedCache();
             markDirty();
         }
     }
 
-    private boolean hasChunkChanged(@Nullable ClaimedChunk chunk) {
-        String s = chunk == null ? "-"
-            : chunk.getTeamData()
-                .getTeam()
-                .getTeamId()
-                .toString();
-        if (!lastChunkID.equals(s)) {
-            lastChunkID = s;
-            return true;
-        }
-
-        return false;
-    }
-
     public void checkForChunkChange(EntityPlayer player, int chunkX, int chunkZ) {
-        if (prevChunkX != chunkX || prevChunkZ != chunkZ) {
-            ClaimedChunk chunk = getManager().getChunk(new ChunkDimPos(player));
-            if (hasChunkChanged(chunk)) {
-                if (chunk != null) {
-                    ServerCompat.displayClientMessage(
-                        player,
-                        chunk.getTeamData()
-                            .getTeam()
-                            .getColoredName(),
-                        true);
-                } else {
-                    ServerCompat.displayClientMessage(
-                        player,
-                        Component.translatable("wilderness")
-                            .withStyle(ChatFormatting.DARK_GREEN),
-                        true);
-                }
-            }
-            prevChunkX = chunkX;
-            prevChunkZ = chunkZ;
+        ResourceKey<Level> dimension = Level.dimension(player.worldObj);
+        ClaimedChunk chunk = getManager().getChunk(new ChunkDimPos(dimension, chunkX, chunkZ));
+        if (chunk != null && player instanceof EntityPlayerMP sp
+            && !SendChunkPacket.hasVisibility(chunk.getTeamData(), sp)) {
+            chunk = null;
+        }
+        Territory current = new Territory(
+            dimension,
+            chunk == null ? Util.NIL_UUID
+                : chunk.getTeamData()
+                    .getTeam()
+                    .getId());
+        if (!current.equals(lastTerritory.put(player, current))) {
+            ServerCompat.displayClientMessage(
+                player,
+                chunk == null ? Component.translatable("wilderness")
+                    .withStyle(ChatFormatting.DARK_GREEN)
+                    : chunk.getTeamData()
+                        .getTeam()
+                        .getColoredName(),
+                true);
         }
     }
 
@@ -874,12 +838,14 @@ public class ChunkTeamDataImpl implements ChunkTeamData {
     }
 
     public void logPreventedAccess(EntityPlayerMP player, long when) {
-        preventedAccess.put(
-            player.getUniqueID(),
-            new PreventedAccess(
-                player.getGameProfile()
-                    .getName(),
-                when));
+        UUID id = player.getUniqueID();
+        PreventedAccess previous = preventedAccess.get(id);
+        if (previous != null && when >= previous.when() && when - previous.when() < 1000L) {
+            return;
+        }
+        String name = player.getGameProfile()
+            .getName();
+        preventedAccess.put(id, new PreventedAccess(name == null || name.isEmpty() ? id.toString() : name, when));
         markDirty();
     }
 

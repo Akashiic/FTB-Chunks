@@ -15,11 +15,9 @@ import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
 import dev.ftb.mods.ftbchunks.api.client.icon.WaypointIcon;
 import dev.ftb.mods.ftbchunks.api.client.waypoint.Waypoint;
 import dev.ftb.mods.ftbchunks.client.map.MapDimension;
-import dev.ftb.mods.ftbchunks.client.map.MapManager;
 import dev.ftb.mods.ftbchunks.client.mapicon.MapIconComparator;
 import dev.ftb.mods.ftbchunks.config.FTBChunksClientConfig;
 import dev.ftb.mods.ftblibrary.modern.client.DeltaTracker;
-import dev.ftb.mods.ftblibrary.modern.world.level.Level;
 import dev.ftb.mods.ftblibrary.modern.world.phys.Vec3;
 
 /// Waypoint beams in the world. Upstream draws into the beacon beam render type; 1.7.10 draws the same two crossed
@@ -113,14 +111,13 @@ public class WaypointBeaconRenderer {
     }
 
     private static List<WaypointIcon> findVisibleBeacons(EntityPlayer player, DeltaTracker tickDelta) {
-        return MapManager.getInstance()
-            .map(manager -> {
+        return MapDimension.getCurrent()
+            .map(dim -> {
                 List<WaypointIcon> visibleWaypoints = new ArrayList<>();
 
                 double fadeOutDistance = FTBChunksClientConfig.WAYPOINT_BEACON_FADE_DISTANCE.get();
                 double fadeOutDistanceP = fadeOutDistance * 2D / 3D;
 
-                MapDimension dim = manager.getDimension(Level.dimension(player.worldObj));
                 for (Waypoint waypoint : dim.getWaypointManager()) {
                     if (!waypoint.isHidden()) {
                         double distance = Math.sqrt(waypoint.getDistanceSq(player));

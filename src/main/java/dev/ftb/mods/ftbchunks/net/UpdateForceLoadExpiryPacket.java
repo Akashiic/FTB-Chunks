@@ -15,9 +15,9 @@ import dev.ftb.mods.ftblibrary.modern.network.FriendlyByteBuf;
 import dev.ftb.mods.ftblibrary.modern.network.codec.ByteBufCodecs;
 import dev.ftb.mods.ftblibrary.modern.network.codec.StreamCodec;
 import dev.ftb.mods.ftblibrary.modern.network.protocol.CustomPacketPayload;
+import dev.ftb.mods.ftblibrary.modern.server.ServerCompat;
 import dev.ftb.mods.ftblibrary.modern.world.level.Level;
 import dev.ftb.mods.ftblibrary.platform.network.PacketContext;
-import dev.ftb.mods.ftblibrary.platform.network.Server2PlayNetworking;
 
 public record UpdateForceLoadExpiryPacket(ChunkDimPos pos, long relativeExpiryTime) implements CustomPacketPayload {
 
@@ -41,6 +41,10 @@ public record UpdateForceLoadExpiryPacket(ChunkDimPos pos, long relativeExpiryTi
     }
 
     public static void handle(UpdateForceLoadExpiryPacket message, PacketContext context) {
+        long now = System.currentTimeMillis();
+        if (message.relativeExpiryTime < 0 || message.relativeExpiryTime > Long.MAX_VALUE - now) {
+            return;
+        }
         ChunkDimPos pos = message.pos;
 
         if (context.player() instanceof EntityPlayerMP sp && Level.dimension(sp.worldObj)
@@ -51,8 +55,7 @@ public record UpdateForceLoadExpiryPacket(ChunkDimPos pos, long relativeExpiryTi
                 .getTeam()
                 .getRankForPlayer(sp.getUniqueID())
                 .isMemberOrBetter() && chunk.isForceLoaded()) {
-                chunk.setForceLoadExpiryTime(
-                    message.relativeExpiryTime == 0L ? 0L : System.currentTimeMillis() + message.relativeExpiryTime);
+                chunk.setForceLoadExpiryTime(message.relativeExpiryTime == 0L ? 0L : now + message.relativeExpiryTime);
                 SendChunkPacket packet = new SendChunkPacket(
                     pos.dimension(),
                     chunk.getTeamData()
@@ -65,7 +68,7 @@ public record UpdateForceLoadExpiryPacket(ChunkDimPos pos, long relativeExpiryTi
                         chunk.getPos()
                             .z(),
                         chunk));
-                Server2PlayNetworking.send(sp, packet);
+                packet.sendToAll(ServerCompat.server(), chunk.getTeamData());
             }
         }
     }

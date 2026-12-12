@@ -43,6 +43,8 @@ public class ClaimedChunkImpl implements ClaimedChunk {
     public void setTeamData(ChunkTeamDataImpl teamData) {
         teamData.clearClaimCaches();
         this.teamData.clearClaimCaches();
+        this.teamData.getManager()
+            .clearForceLoadedCache();
         this.teamData = teamData;
     }
 
@@ -76,7 +78,9 @@ public class ClaimedChunkImpl implements ClaimedChunk {
 
     @Override
     public boolean isActuallyForceLoaded() {
-        return isForceLoaded() && teamData.canDoOfflineForceLoading();
+        return isForceLoaded() && (teamData.canDoOfflineForceLoading() || !teamData.getTeam()
+            .getOnlineMembers()
+            .isEmpty());
     }
 
     public void setForceLoadedTime(long time) {
@@ -137,12 +141,12 @@ public class ClaimedChunkImpl implements ClaimedChunk {
     @Override
     public void unload(CommandSourceStack source) {
         if (isForceLoaded()) {
+            forceLoadExpiryTime = 0L;
             setForceLoadedTime(0L);
             NativeEventPosting.get()
                 .postEvent(new ChunkChangeEvent.Post.Data(source, this, ChunkChangeEvent.Operation.UNLOAD));
             teamData.clearClaimCaches();
             teamData.markDirty();
-            forceLoadExpiryTime = 0L;
         }
     }
 

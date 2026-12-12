@@ -51,7 +51,11 @@ public class MapManager implements MapTask {
 
     public final Object lock = new Object();
 
-    private boolean invalid;
+    private volatile boolean invalid;
+    private final Optional<UUID> worldId;
+    @Nullable
+    private ResourceKey<Level> serverDimension;
+    private boolean awaitingWorld;
     private final UUID serverId;
     private final Path directory;
     private final Map<ResourceKey<Level>, MapDimension> dimensions;
@@ -68,9 +72,13 @@ public class MapManager implements MapTask {
     private final Int2ObjectOpenHashMap<BlockColor> blockIdToColCache;
     private final PendingUpdateEvents pendingUpdateEvents;
 
-    private MapManager(UUID serverId, Path directory) {
+    MapManager(UUID serverId, Optional<UUID> worldId, Path serverDirectory) {
+        this.worldId = worldId;
         this.serverId = serverId;
-        this.directory = directory;
+        this.directory = worldId.map(
+            uid -> serverDirectory.resolve("worlds")
+                .resolve(uid.toString()))
+            .orElse(serverDirectory);
 
         invalid = false;
         dimensions = new LinkedHashMap<>();
@@ -138,6 +146,10 @@ public class MapManager implements MapTask {
     }
 
     public static void startUp(UUID serverId) {
+        startUp(serverId, Optional.empty(), null);
+    }
+
+    public static void startUp(UUID serverId, Optional<UUID> worldId, @Nullable ResourceKey<Level> dimension) {
         // Ensure if existing manager instance is cleaned up first
         // Necessary if player is switching servers, e.g. with Velocity proxy or similar
         shutdown();
@@ -146,21 +158,39 @@ public class MapManager implements MapTask {
             .paths()
             .gamePath()
             .resolve("local/ftbchunks/data/" + serverId);
-        if (Files.notExists(dir)) {
-            try {
-                Files.createDirectories(dir);
-            } catch (Exception ex) {
-                throw new RuntimeException(ex);
-            }
+        instance = new MapManager(serverId, worldId, dir);
+        instance.serverDimension = dimension;
+    }
+
+    public void setMapWorld(ResourceKey<Level> dimension, Optional<UUID> uid) {
+        if (!worldId.equals(uid)) {
+            startUp(serverId, uid, dimension);
+            return;
         }
-        instance = new MapManager(serverId, dir);
+        serverDimension = dimension;
+        awaitingWorld = false;
+        MapDimension.clearCurrentDimension();
+    }
+
+    public void beginRespawn() {
+        // Legacy servers send only LoginDataPacket. Keep local dimension detection on those servers.
+        awaitingWorld = serverDimension != null;
+        MapDimension.clearCurrentDimension();
+    }
+
+    public boolean isAwaitingWorld() {
+        return awaitingWorld;
+    }
+
+    public ResourceKey<Level> currentKey(int clientDimensionId) {
+        return serverDimension == null ? Level.key(clientDimensionId) : serverDimension;
     }
 
     public static void shutdown() {
         if (instance != null) {
             instance.saveAllRegions();
-            instance.release();
             ClientTaskQueue.flushTasks();
+            instance.release();
             MapDimension.clearCurrentDimension();
             instance = null;
         }
@@ -256,6 +286,7 @@ public class MapManager implements MapTask {
 
         FTBChunksClient.MAP_EXECUTOR.execute(() -> {
             try {
+                Files.createDirectories(directory);
                 Files.write(directory.resolve("dimensions.txt"), dimensionsList);
                 Files.write(directory.resolve("block_map.txt"), blockColorIndexMapList);
                 Files.write(directory.resolve("biome_map.txt"), biomeColorIndexMapList);

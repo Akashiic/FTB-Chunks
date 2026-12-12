@@ -117,30 +117,25 @@ public record RequestChunkChangePacket(Operation action, Set<XZ> chunks, boolean
 
     @Nullable
     private static ChunkTeamData getTeamData(EntityPlayerMP player, RequestChunkChangePacket message) {
-        return message.teamId()
-            .map(
-                teamId -> FTBTeamsAPI.api()
-                    .getManager()
-                    .getTeamByID(teamId)
-                    .map(team -> {
-                        ChunkTeamData data = ClaimedChunkManagerImpl.getInstance()
-                            .getOrCreateData(team);
-                        if (!ServerCompat.hasPermission(player, Permissions.COMMANDS_GAMEMASTER) && !data.getTeam()
-                            .getMembers()
-                            .contains(player.getUniqueID())) {
-                            // player must be an admin to make changes as a different team!
-                            return null;
-                        }
-                        return data;
-                    })
-                    .orElseGet(() -> {
-                        ServerCompat.sendSystemMessage(
-                            player,
-                            Component.translatable("ftbteams.team_not_found", teamId, ChatFormatting.RED));
-                        return null;
-                    }))
-            .orElseGet(
-                () -> ClaimedChunkManagerImpl.getInstance()
-                    .getOrCreateData(player));
+        var manager = ClaimedChunkManagerImpl.getInstance();
+        if (message.teamId()
+            .isEmpty()) {
+            return manager.getOrCreateData(player);
+        }
+        UUID teamId = message.teamId()
+            .get();
+        var team = FTBTeamsAPI.api()
+            .getManager()
+            .getTeamByID(teamId)
+            .orElse(null);
+        if (team == null || (!ServerCompat.hasPermission(player, Permissions.COMMANDS_GAMEMASTER) && !team.getMembers()
+            .contains(player.getUniqueID()))) {
+            ServerCompat.sendSystemMessage(
+                player,
+                Component.translatable("ftbteams.team_not_found", teamId)
+                    .withStyle(ChatFormatting.RED));
+            return null;
+        }
+        return manager.getOrCreateData(team);
     }
 }

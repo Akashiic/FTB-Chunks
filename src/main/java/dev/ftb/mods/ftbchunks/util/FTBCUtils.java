@@ -14,6 +14,7 @@ import dev.ftb.mods.ftbchunks.api.LevelMinYCalculator;
 import dev.ftb.mods.ftbchunks.api.event.CustomMinYEvent;
 import dev.ftb.mods.ftbchunks.data.CustomMinYRegistry;
 import dev.ftb.mods.ftblibrary.modern.world.InteractionHand;
+import dev.ftb.mods.ftblibrary.platform.Platform;
 import dev.ftb.mods.ftblibrary.platform.event.NativeEventPosting;
 import dev.ftb.mods.ftbteams.api.property.PrivacyProperty;
 
@@ -26,7 +27,9 @@ public class FTBCUtils {
     /// @param hand the hand being used
     public static void forceHeldItemSync(EntityPlayerMP sp, InteractionHand hand) {
         // 1.7.10: one hand; the held item is slot 36 + currentItem of the player's inventory container (window 0)
-        if (sp.playerNetServerHandler != null && hand == InteractionHand.MAIN_HAND) {
+        if (hand == InteractionHand.MAIN_HAND && !Platform.get()
+            .misc()
+            .isFakePlayer(sp)) {
             sp.playerNetServerHandler
                 .sendPacket(new S2FPacketSetSlot(0, 36 + sp.inventory.currentItem, sp.getHeldItem()));
         }

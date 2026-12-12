@@ -299,7 +299,7 @@
   "ftbteamsconfig.ftbchunks.allow_mob_griefing": "Allow Mob Griefing Actions",
   "ftbteamsconfig.ftbchunks.allow_mob_griefing.tooltip": "Should mobs be allowed to damage blocks in claimed areas?\nNote: currently Endermen only; may include other mobs in future\nCreeper explosions are protected against via \"Allow Explosions\"",
   "ftbteamsconfig.ftbchunks.allow_named_fake_players": "Allied Fake Player Names/IDs",
-  "ftbteamsconfig.ftbchunks.allow_named_fake_players.tooltip": "Treat these fake players as allies of the team.\nWARNING: Adding entries here could allow hostile players to access your claims via those fake players. Leave this empty if you're unsure.",
+  "ftbteamsconfig.ftbchunks.allow_named_fake_players.tooltip": "Enter one fake player name or UUID per entry. With block editing set to Allies, [BuildCraft] allows BuildCraft 7.1.x machines to edit blocks.\nWarning! Other players’ machines share this profile.",
   "ftbteamsconfig.ftbchunks.allow_pvp": "Allow PvP Combat",
   "ftbteamsconfig.ftbchunks.allow_pvp.tooltip": "Should player-vs-player combat be allowed in claimed areas?\nServer config setting 'Allow PvP Combat' must be 'per_team' for this to function\nNot guaranteed to protect against 100%% of indirect attacks; requires that damage sources can be attributed to a player",
   "ftbteamsconfig.ftbchunks.block_edit_and_interact_mode": "Block Edit/Interact Mode",

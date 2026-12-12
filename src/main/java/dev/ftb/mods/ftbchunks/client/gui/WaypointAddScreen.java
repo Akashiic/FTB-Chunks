@@ -4,6 +4,7 @@ import net.minecraft.entity.player.EntityPlayer;
 
 import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
 import dev.ftb.mods.ftbchunks.client.FTBChunksClient;
+import dev.ftb.mods.ftbchunks.client.map.MapDimension;
 import dev.ftb.mods.ftblibrary.client.config.editable.EditableColor;
 import dev.ftb.mods.ftblibrary.client.config.editable.EditableString;
 import dev.ftb.mods.ftblibrary.client.gui.theme.Theme;
@@ -40,7 +41,13 @@ public class WaypointAddScreen extends BaseScreen {
     }
 
     public WaypointAddScreen(EditableString name, EntityPlayer player) {
-        this(name, new GlobalPos(Level.dimension(player.worldObj), BlockPos.of(player)));
+        this(
+            name,
+            new GlobalPos(
+                MapDimension.getCurrent()
+                    .map(dim -> dim.dimension)
+                    .orElseGet(() -> Level.dimension(player.worldObj)),
+                BlockPos.of(player)));
     }
 
     @Override

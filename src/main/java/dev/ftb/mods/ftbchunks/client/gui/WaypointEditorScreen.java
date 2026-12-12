@@ -7,6 +7,7 @@ import java.util.List;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
 
+import dev.ftb.mods.ftbchunks.client.map.MapDimension;
 import dev.ftb.mods.ftbchunks.client.map.MapManager;
 import dev.ftb.mods.ftbchunks.client.map.WaypointImpl;
 import dev.ftb.mods.ftbchunks.net.TeleportFromMapPacket;
@@ -154,9 +155,9 @@ public class WaypointEditorScreen extends AbstractGroupedButtonListScreen<Resour
             nameField = new TextField(this).setTrim()
                 .setColor(Color4I.rgb(value.getColor()))
                 .addFlags(Theme.SHADOW);
-            String distStr = Level.dimension(ClientUtils.getClientLevel())
-                .equals(value.getDimension())
-                    ? String.format("%.1fm", Math.sqrt(value.getDistanceSq(ClientUtils.getClientPlayer())))
+            String distStr = MapDimension.getCurrent()
+                .filter(dim -> dim.dimension.equals(value.getDimension()))
+                .isPresent() ? String.format("%.1fm", Math.sqrt(value.getDistanceSq(ClientUtils.getClientPlayer())))
                     : "";
             distField = new TextField(this).setText(distStr)
                 .setColor(Color4I.WHITE);

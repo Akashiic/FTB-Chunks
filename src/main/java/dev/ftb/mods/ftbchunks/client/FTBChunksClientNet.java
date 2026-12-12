@@ -29,6 +29,8 @@ import dev.ftb.mods.ftbchunks.client.map.WaypointType;
 import dev.ftb.mods.ftbchunks.config.FTBChunksClientConfig;
 import dev.ftb.mods.ftbchunks.config.FTBChunksWorldConfig;
 import dev.ftb.mods.ftbchunks.data.ChunkSyncInfo;
+import dev.ftb.mods.ftbchunks.net.LoginDataPacket;
+import dev.ftb.mods.ftbchunks.net.MapWorldPacket;
 import dev.ftb.mods.ftbchunks.net.PartialPackets;
 import dev.ftb.mods.ftblibrary.client.util.ClientUtils;
 import dev.ftb.mods.ftblibrary.modern.ChatFormatting;
@@ -146,14 +148,52 @@ public class FTBChunksClientNet {
             });
     }
 
-    public static void handleLoginDataPacket(UUID serverId) {
-        FTBChunks.LOGGER.info("Loading FTB Chunks client data from world {}", serverId);
-        MapManager.startUp(serverId);
-        FTBChunksClient.INSTANCE.getMinimapRenderer()
-            .requestTextureRefresh();
-        FTBChunksClient.INSTANCE.getRerenderTracker()
-            .clear();
+    public static void handleLoginDataPacket(LoginDataPacket login) {
+        FTBChunks.LOGGER
+            .info("Loading FTB Chunks client data for server {} and world {}", login.serverId(), login.worldId());
+        MapManager.startUp(login.serverId(), login.worldId(), login.dimension());
+        resetMapView();
         ChunkUpdateTask.init();
+    }
+
+    public static void handleJoinGame() {
+        // A proxy can start another play session without a Forge disconnect, including a lobby without Chunks.
+        MapManager.shutdown();
+        resetMapView();
+    }
+
+    public static void handleRespawn() {
+        MapManager.getInstance()
+            .ifPresent(MapManager::beginRespawn);
+        resetMapView();
+    }
+
+    public static void handleMapWorld(MapWorldPacket message) {
+        MapManager.getInstance()
+            .filter(
+                manager -> manager.getServerId()
+                    .equals(message.serverId()))
+            .ifPresent(manager -> {
+                if (!manager.isAwaitingWorld()) {
+                    resetMapView();
+                }
+                manager.setMapWorld(message.dimension(), message.worldId());
+            });
+    }
+
+    private static void resetMapView() {
+        FTBChunksClient client = FTBChunksClient.INSTANCE;
+        client.getRerenderTracker()
+            .clear();
+        client.getLongRangePlayerTracker()
+            .clear();
+        client.getMinimapRenderer()
+            .getMapIcons()
+            .clear();
+        client.getMinimapRenderer()
+            .refreshIcons();
+        client.getMinimapRenderer()
+            .requestTextureRefresh();
     }
 
     // Vanilla packet hooks (NetHandlerPlayClientMixin). 1.7.10 sends whole chunks (S21, S26), several blocks of one

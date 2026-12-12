@@ -3,13 +3,13 @@ package dev.ftb.mods.ftbchunks.net;
 import java.util.List;
 import java.util.UUID;
 
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
 
 import dev.ftb.mods.ftbchunks.ClaimVisibilityOverride;
 import dev.ftb.mods.ftbchunks.api.ChunkTeamData;
 import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
+import dev.ftb.mods.ftbchunks.api.FTBChunksProperties;
 import dev.ftb.mods.ftbchunks.client.FTBChunksClientNet;
 import dev.ftb.mods.ftbchunks.data.ChunkSyncInfo;
 import dev.ftb.mods.ftblibrary.modern.core.UUIDUtil;
@@ -40,7 +40,6 @@ public record SendChunkPacket(ResourceKey<Level> dimension, UUID teamId, ChunkSy
 
     public void sendToAll(MinecraftServer server, ChunkTeamData teamData) {
         if (teamData.shouldHideClaims()) {
-            // only send to those players who are allies of the team
             SendChunkPacket hiddenPacket = new SendChunkPacket(dimension(), Util.NIL_UUID, chunk().hidden());
             for (EntityPlayerMP player : ServerCompat.players(server)) {
                 Server2PlayNetworking.send(player, hasVisibility(teamData, player) ? this : hiddenPacket);
@@ -51,9 +50,9 @@ public record SendChunkPacket(ResourceKey<Level> dimension, UUID teamId, ChunkSy
         }
     }
 
-    static boolean hasVisibility(ChunkTeamData teamData, EntityPlayer player) {
+    public static boolean hasVisibility(ChunkTeamData teamData, EntityPlayerMP player) {
         return ClaimVisibilityOverride.INSTANCE.hasVisibility(player, teamData.getTeam())
-            || teamData.isAlly(player.getUniqueID())
+            || teamData.canPlayerUse(player, FTBChunksProperties.CLAIM_VISIBILITY)
             || teamData.getManager()
                 .getBypassProtection(player.getUniqueID());
     }

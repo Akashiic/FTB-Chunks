@@ -15,6 +15,7 @@ import java.util.stream.Collectors;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.DimensionManager;
 
@@ -206,40 +207,54 @@ public class ClaimedChunkManagerImpl implements ClaimedChunkManager {
     @Override
     public boolean shouldPreventInteraction(@Nullable Entity actor, InteractionHand hand, BlockPos pos,
         Protection protection, @Nullable Entity targetEntity) {
-        if (!(actor instanceof EntityPlayerMP player) || FTBChunksWorldConfig.DISABLE_PROTECTION.get()
-            || getBypassProtection(player.getUniqueID())) {
+        return actor != null && shouldPreventInteraction(
+            targetEntity == null ? actor.worldObj : targetEntity.worldObj,
+            actor,
+            hand,
+            pos,
+            protection,
+            targetEntity);
+    }
+
+    public boolean shouldPreventInteraction(World world, @Nullable Entity actor, InteractionHand hand, BlockPos pos,
+        Protection protection, @Nullable Entity targetEntity) {
+        if (!(actor instanceof EntityPlayerMP player) || FTBChunksWorldConfig.DISABLE_PROTECTION.get()) {
             return false;
         }
 
         boolean isFake = Platform.get()
             .misc()
             .isFakePlayer(player);
-        if (isFake && FTBChunksWorldConfig.ALLOW_FAKE_PLAYERS.get()
-            .isOverride()) {
-            return FTBChunksWorldConfig.ALLOW_FAKE_PLAYERS.get()
-                .shouldPreventInteraction();
-        }
-
-        ClaimedChunkImpl chunk = getChunk(new ChunkDimPos(player.worldObj, pos));
-        if (chunk == null && !FTBChunksWorldConfig.noWilderness(player)) {
+        if (isFake) {
+            var override = FTBChunksWorldConfig.ALLOW_FAKE_PLAYERS.get();
+            if (override.isOverride()) {
+                return override.shouldPreventInteraction();
+            }
+        } else if (getBypassProtection(player.getUniqueID())) {
             return false;
         }
 
-        ProtectionPolicy policy = protection.getProtectionPolicy(player, pos, hand, chunk, targetEntity);
+        ClaimedChunkImpl chunk = getChunk(new ChunkDimPos(world, pos));
+        if (chunk == null && !FTBChunksWorldConfig.noWilderness(player, world)) {
+            return false;
+        }
+
+        ProtectionPolicy policy = protection instanceof Protection.WorldAware aware
+            ? aware.getProtectionPolicy(world, player, pos, hand, chunk, targetEntity)
+            : protection.getProtectionPolicy(player, pos, hand, chunk, targetEntity);
         // upstream's fallback is "isFake || !player.isSpectator()": 1.7.10 has no spectators, so it is always true
         boolean prevented = !policy.isOverride() || policy.shouldPreventInteraction();
 
-        if (prevented) {
+        if (prevented && isFake && chunk != null) {
+            chunk.getTeamData()
+                .logPreventedAccess(player, System.currentTimeMillis());
+        } else if (prevented && !isFake) {
             String key = chunk == null ? "ftbchunks.need_to_claim_chunk" : "ftbchunks.action_prevented";
             PlayerNotifier.notifyWithCooldown(
                 player,
                 Component.translatable(key)
                     .withStyle(ChatFormatting.GOLD),
                 2000);
-            if (isFake && chunk != null) {
-                chunk.getTeamData()
-                    .logPreventedAccess(player, System.currentTimeMillis());
-            }
         }
 
         return prevented;

@@ -1,6 +1,8 @@
 package dev.ftb.mods.ftbchunks.core.mixin.client;
 
 import net.minecraft.client.network.NetHandlerPlayClient;
+import net.minecraft.network.play.server.S01PacketJoinGame;
+import net.minecraft.network.play.server.S07PacketRespawn;
 import net.minecraft.network.play.server.S21PacketChunkData;
 import net.minecraft.network.play.server.S22PacketMultiBlockChange;
 import net.minecraft.network.play.server.S23PacketBlockChange;
@@ -17,6 +19,16 @@ import dev.ftb.mods.ftbchunks.client.FTBChunksClientNet;
 /// several blocks of a chunk (S22) and single blocks (S23).
 @Mixin(NetHandlerPlayClient.class)
 public abstract class NetHandlerPlayClientMixin {
+
+    @Inject(method = "handleJoinGame", at = @At("HEAD"))
+    private void ftbchunks$onJoinGame(S01PacketJoinGame packet, CallbackInfo ci) {
+        FTBChunksClientNet.handleJoinGame();
+    }
+
+    @Inject(method = "handleRespawn", at = @At("HEAD"))
+    private void ftbchunks$onRespawn(S07PacketRespawn packet, CallbackInfo ci) {
+        FTBChunksClientNet.handleRespawn();
+    }
 
     @Inject(method = "handleChunkData", at = @At("RETURN"))
     private void ftbchunks$onChunkData(S21PacketChunkData packet, CallbackInfo ci) {

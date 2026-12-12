@@ -20,8 +20,6 @@ import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.ResourceLocation;
 
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.jspecify.annotations.Nullable;
 
 import com.google.common.collect.ImmutableList;
@@ -44,7 +42,6 @@ import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 
 public class MapDimension implements MapTask, Comparable<MapDimension> {
 
-    private static final Logger LOGGER = LogManager.getLogger();
     @Nullable
     private static MapDimension currentDimension;
 
@@ -81,19 +78,16 @@ public class MapDimension implements MapTask, Comparable<MapDimension> {
     }
 
     public static Optional<MapDimension> getCurrent() {
-        if (currentDimension == null) {
-            if (MapManager.getInstance()
-                .isEmpty()) {
-                LOGGER.warn("Attempted to access MapManager before it was setup!");
-                return Optional.empty();
-            }
-            WorldClient level = Minecraft.getMinecraft().theWorld;
-            if (level == null) {
-                return Optional.empty();
-            }
-            currentDimension = MapManager.getInstance()
-                .orElseThrow()
-                .getDimension(Level.dimension(level));
+        MapManager manager = MapManager.getInstance()
+            .orElse(null);
+        WorldClient level = Minecraft.getMinecraft().theWorld;
+        if (manager == null || level == null || manager.isAwaitingWorld()) {
+            return Optional.empty();
+        }
+        ResourceKey<Level> key = manager.currentKey(level.provider.dimensionId);
+        if (currentDimension == null || currentDimension.manager != manager
+            || !currentDimension.dimension.equals(key)) {
+            currentDimension = manager.getDimension(key);
 
             NativeEventPosting.get()
                 .postEvent(new WaypointManagerAvailableEvent.Data(currentDimension.getWaypointManager()));

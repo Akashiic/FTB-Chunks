@@ -16,11 +16,9 @@ import dev.ftb.mods.ftbchunks.client.map.color.CustomBlockColor;
 import dev.ftb.mods.ftbchunks.util.HeightUtils;
 import dev.ftb.mods.ftblibrary.icon.Color4I;
 import dev.ftb.mods.ftblibrary.math.XZ;
-import dev.ftb.mods.ftblibrary.modern.resources.ResourceKey;
 import dev.ftb.mods.ftblibrary.modern.util.Mth;
 import dev.ftb.mods.ftblibrary.modern.util.Util;
 import dev.ftb.mods.ftblibrary.modern.world.level.ChunkPos;
-import dev.ftb.mods.ftblibrary.modern.world.level.Level;
 
 /// Scans a chunk's columns into its map region (heights, water, block light, biome tints, block palette index).
 /// 1.7.10: the scan starts above the chunk's highest non-empty section (the heightmap leaves out see-through blocks
@@ -38,20 +36,19 @@ public class ChunkUpdateTask implements MapTask {
     @Nullable
     private static Color4I waterColor;
 
-    @Nullable
-    private MapManager manager;
+    private final MapDimension dimension;
     private final World level;
     private final Chunk chunkAccess;
     private final ChunkPos chunkPos;
     private final int[] blocksToUpdate;
 
-    public ChunkUpdateTask(@Nullable MapManager manager, World level, Chunk chunkAccess, ChunkPos chunkPos) {
-        this(manager, level, chunkAccess, chunkPos, ALL_BLOCKS);
+    public ChunkUpdateTask(MapDimension dimension, World level, Chunk chunkAccess, ChunkPos chunkPos) {
+        this(dimension, level, chunkAccess, chunkPos, ALL_BLOCKS);
     }
 
-    public ChunkUpdateTask(@Nullable MapManager manager, World level, Chunk chunkAccess, ChunkPos chunkPos,
+    public ChunkUpdateTask(MapDimension dimension, World level, Chunk chunkAccess, ChunkPos chunkPos,
         int[] blocksToUpdate) {
-        this.manager = manager;
+        this.dimension = dimension;
         this.level = level;
         this.chunkAccess = chunkAccess;
         this.chunkPos = chunkPos;
@@ -86,21 +83,15 @@ public class ChunkUpdateTask implements MapTask {
 
     @Override
     public void runMapTask() throws Exception {
-        if (manager == null) {
-            manager = MapManager.getInstance()
-                .orElse(null);
-        }
-
-        if (manager == null || manager.isInvalid() || !chunkAccess.isChunkLoaded) {
+        // The executor can be several packets behind a respawn or a proxy transfer.
+        MapManager manager = dimension.getManager();
+        if (manager.isInvalid() || !chunkAccess.isChunkLoaded) {
             return;
         }
 
         long startTime = System.nanoTime();
 
-        ResourceKey<Level> dimId = Level.dimension(level);
-
-        MapChunk mapChunk = manager.getDimension(dimId)
-            .getRegion(XZ.regionFromChunk(chunkPos))
+        MapChunk mapChunk = dimension.getRegion(XZ.regionFromChunk(chunkPos))
             .getDataBlocking()
             .getChunk(XZ.of(chunkPos));
         MapRegionData data = mapChunk.getRegionData();

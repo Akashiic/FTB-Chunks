@@ -10,7 +10,6 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.world.ChunkPosition;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.util.BlockSnapshot;
-import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.entity.EntityEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
@@ -42,6 +41,7 @@ import dev.ftb.mods.ftblibrary.modern.world.InteractionHand;
 import dev.ftb.mods.ftblibrary.modern.world.InteractionResult;
 import dev.ftb.mods.ftblibrary.modern.world.level.ChunkPos;
 import dev.ftb.mods.ftblibrary.modern.world.level.Level;
+import dev.ftb.mods.ftblibrary.platform.Platform;
 import dev.ftb.mods.ftbteams.api.FTBTeamsAPI;
 import dev.ftb.mods.ftbteams.api.forge.FTBTeamsEvent;
 
@@ -133,8 +133,8 @@ public class ForgeEventListeners {
             case LEFT_CLICK_BLOCK -> mod
                 .blockLeftClick(event.entityPlayer, event.world, InteractionHand.MAIN_HAND, pos, event.face);
             case RIGHT_CLICK_BLOCK -> mod
-                .blockRightClick(event.entityPlayer, InteractionHand.MAIN_HAND, pos, event.face);
-            case RIGHT_CLICK_AIR -> mod.itemRightClick(event.entityPlayer, InteractionHand.MAIN_HAND);
+                .blockRightClick(event.entityPlayer, event.world, InteractionHand.MAIN_HAND, pos, event.face);
+            case RIGHT_CLICK_AIR -> mod.itemRightClick(event.entityPlayer, event.world, InteractionHand.MAIN_HAND);
         };
         if (result == InteractionResult.FAIL) {
             event.setCanceled(true); // denies both the block and the item use
@@ -258,7 +258,9 @@ public class ForgeEventListeners {
 
     @SubscribeEvent
     public void enteringChunk(EntityEvent.EnteringChunk event) {
-        if (event.entity instanceof EntityPlayerMP sp && !(sp instanceof FakePlayer)
+        if (event.entity instanceof EntityPlayerMP sp && !Platform.get()
+            .misc()
+            .isFakePlayer(sp)
             && !sp.worldObj.isRemote
             && FTBTeamsAPI.api()
                 .isManagerLoaded()
@@ -277,28 +279,46 @@ public class ForgeEventListeners {
 
     @SubscribeEvent
     public void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.player instanceof EntityPlayerMP sp) {
+        if (event.player instanceof EntityPlayerMP sp && !Platform.get()
+            .misc()
+            .isFakePlayer(sp)) {
             mod.onPlayerLogout(sp);
         }
     }
 
     @SubscribeEvent
     public void onPlayerDeath(LivingDeathEvent event) {
-        if (event.entityLiving instanceof EntityPlayerMP sp && !(sp instanceof FakePlayer)) {
+        if (event.entityLiving instanceof EntityPlayerMP sp && !Platform.get()
+            .misc()
+            .isFakePlayer(sp)) {
             mod.onPlayerDeath(sp);
         }
     }
 
     @SubscribeEvent
     public void playerCloned(net.minecraftforge.event.entity.player.PlayerEvent.Clone event) {
-        if (event.original instanceof EntityPlayerMP prev && event.entityPlayer instanceof EntityPlayerMP current) {
+        if (event.original instanceof EntityPlayerMP prev && event.entityPlayer instanceof EntityPlayerMP current
+            && !Platform.get()
+                .misc()
+                .isFakePlayer(prev)) {
             mod.playerCloned(prev, current, !event.wasDeath);
         }
     }
 
     @SubscribeEvent
+    public void playerRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.player instanceof EntityPlayerMP sp && !Platform.get()
+            .misc()
+            .isFakePlayer(sp)) {
+            mod.syncMapWorld(sp);
+        }
+    }
+
+    @SubscribeEvent
     public void playerChangeDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
-        if (event.player instanceof EntityPlayerMP sp) {
+        if (event.player instanceof EntityPlayerMP sp && !Platform.get()
+            .misc()
+            .isFakePlayer(sp)) {
             mod.playerChangedDimension(sp, Level.key(event.fromDim), Level.key(event.toDim));
         }
     }

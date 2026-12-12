@@ -218,7 +218,9 @@ public enum FTBChunksClient {
 
         MapManager.getInstance()
             .ifPresent(manager -> {
-                checkKeyPresses(mc);
+                if (!manager.isAwaitingWorld()) {
+                    checkKeyPresses(mc);
+                }
 
                 minimapRenderer.tick(mc);
 
@@ -247,13 +249,7 @@ public enum FTBChunksClient {
                     manager.saveAllRegions();
                 }
 
-                MapDimension.getCurrent()
-                    .ifPresent(dim -> {
-                        if (!dim.dimension.equals(Level.dimension(mc.theWorld))) {
-                            MapDimension.clearCurrentDimension();
-                            longRangePlayerTracker.clear();
-                        }
-                    });
+                MapDimension.getCurrent();
 
                 if (mc.thePlayer != null && mc.thePlayer.ticksExisted % 20 == 0) {
                     maybeClearDeathpoint(mc.thePlayer);
@@ -383,11 +379,10 @@ public enum FTBChunksClient {
 
     private void maybeClearDeathpoint(EntityPlayer player) {
         int maxDist = FTBChunksClientConfig.DEATH_WAYPOINT_AUTOREMOVE_DISTANCE.get();
-        MapManager.getInstance()
-            .ifPresent(manager -> {
+        MapDimension.getCurrent()
+            .ifPresent(dim -> {
                 if (maxDist > 0 && Minecraft.getMinecraft().currentScreen == null) {
-                    WaypointManagerImpl wpm = manager.getDimension(Level.dimension(player.worldObj))
-                        .getWaypointManager();
+                    WaypointManagerImpl wpm = dim.getWaypointManager();
                     wpm.getNearestDeathpoint(player)
                         .ifPresent(wp -> {
                             if (wp.getDistanceSq(player) < maxDist * maxDist) {

@@ -8,6 +8,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.FutureTask;
 
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
@@ -21,11 +23,18 @@ import net.minecraft.world.WorldServer;
 import net.minecraft.world.WorldSettings;
 import net.minecraft.world.WorldType;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.util.FakePlayerFactory;
+import net.minecraftforge.event.world.BlockEvent;
+
+import com.mojang.authlib.GameProfile;
 
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import dev.ftb.mods.ftbchunks.FTBChunks;
+import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
+import dev.ftb.mods.ftbchunks.api.FTBChunksProperties;
+import dev.ftb.mods.ftbchunks.api.ProtectionPolicy;
 import dev.ftb.mods.ftbchunks.api.event.ChunkChangeEvent;
 import dev.ftb.mods.ftbchunks.client.gui.WaypointEditorScreen;
 import dev.ftb.mods.ftbchunks.client.gui.map.ChunkScreen;
@@ -34,9 +43,11 @@ import dev.ftb.mods.ftbchunks.client.map.MapDimension;
 import dev.ftb.mods.ftbchunks.client.map.MapManager;
 import dev.ftb.mods.ftbchunks.client.minimap.MinimapRegionCutoutTexture;
 import dev.ftb.mods.ftbchunks.config.FTBChunksClientConfig;
+import dev.ftb.mods.ftbchunks.config.FTBChunksWorldConfig;
 import dev.ftb.mods.ftbchunks.net.RequestChunkChangePacket;
 import dev.ftb.mods.ftbchunks.util.FTBCUtils;
 import dev.ftb.mods.ftblibrary.client.util.ClientUtils;
+import dev.ftb.mods.ftblibrary.math.ChunkDimPos;
 import dev.ftb.mods.ftblibrary.math.XZ;
 import dev.ftb.mods.ftblibrary.modern.core.BlockPos;
 import dev.ftb.mods.ftblibrary.modern.server.ServerCompat;
@@ -45,6 +56,7 @@ import dev.ftb.mods.ftblibrary.platform.forge.ServerTasks;
 import dev.ftb.mods.ftblibrary.platform.network.Play2ServerNetworking;
 import dev.ftb.mods.ftbteams.api.FTBTeamsAPI;
 import dev.ftb.mods.ftbteams.api.Team;
+import dev.ftb.mods.ftbteams.api.property.PrivacyMode;
 import dev.ftb.mods.ftbteams.api.property.TeamProperties;
 import dev.ftb.mods.ftbteams.net.OpenGUIMessage;
 
@@ -66,6 +78,7 @@ public final class ChunksClientHarness {
     private int claimX;
     private int claimZ;
     private int targetY;
+    private FutureTask<Void> fakePlayerTest;
     private Block targetBlock;
     private XZ netherClaim;
     private int netherClaimColor;
@@ -267,6 +280,8 @@ public final class ChunksClientHarness {
                         int standY = sw.getTopSolidOrLiquidBlock(claimX - 2, claimZ);
                         mc.thePlayer.sendChatMessage("/tp @p " + (claimX - 2) + " " + standY + " " + claimZ);
                         targetBlock = sw.getBlock(claimX + 1, targetY, claimZ);
+                        fakePlayerTest = new FutureTask<>(() -> testFakePlayer(sw), null);
+                        ServerTasks.schedule(fakePlayerTest);
                         log(
                             "target block " + Block.blockRegistry.getNameForObject(
                                 targetBlock) + " at " + (claimX + 1) + ", " + targetY + ", " + claimZ);
@@ -274,6 +289,13 @@ public final class ChunksClientHarness {
                     }
                 }
                 case 12 -> {
+                    if (stepTicks == 20) {
+                        if (!fakePlayerTest.isDone()) {
+                            throw new IllegalStateException("Fake player test did not run on the server");
+                        }
+                        fakePlayerTest.get();
+                        log("Forge FakePlayer checks passed for BuildCraft profile, including a different event world");
+                    }
                     if (stepTicks > 20 && stepTicks <= 120) {
                         // dig it like a player (left click held)
                         if (stepTicks == 21) {
@@ -375,6 +397,64 @@ public final class ChunksClientHarness {
                 log("    at " + e);
             }
             finish(mc);
+        }
+    }
+
+    // Reproduce BuildCraft 7.1.x BlockMiner's Forge break check without adding a BuildCraft dependency.
+    private void testFakePlayer(WorldServer world) {
+        BlockPos pos = new BlockPos(claimX + 1, targetY, claimZ);
+        Team team = FTBChunksAPI.api()
+            .getManager()
+            .getChunk(new ChunkDimPos(world, pos))
+            .getTeamData()
+            .getTeam();
+        var names = team.getProperty(FTBChunksProperties.ALLOW_NAMED_FAKE_PLAYERS);
+        var edit = team.getProperty(FTBChunksProperties.BLOCK_EDIT_MODE);
+        var policy = FTBChunksWorldConfig.ALLOW_FAKE_PLAYERS.get();
+        GameProfile profile = new GameProfile(
+            UUID.nameUUIDFromBytes("buildcraft.core".getBytes(StandardCharsets.UTF_8)),
+            "[BuildCraft]");
+        // Simulate a profile cached by Forge while working in another dimension.
+        var player = FakePlayerFactory.get(
+            MinecraftServer.getServer()
+                .worldServerForDimension(-1),
+            profile);
+        player.setPosition(claimX - 2, targetY, claimZ);
+        try {
+            FTBChunksWorldConfig.ALLOW_FAKE_PLAYERS.set(ProtectionPolicy.CHECK);
+            team.setProperty(FTBChunksProperties.BLOCK_EDIT_MODE, PrivacyMode.ALLIES);
+            team.setProperty(FTBChunksProperties.ALLOW_NAMED_FAKE_PLAYERS, List.of());
+            checkBreak(world, player, true, "unlisted");
+            team.setProperty(FTBChunksProperties.ALLOW_NAMED_FAKE_PLAYERS, List.of("[BuildCraft]"));
+            checkBreak(world, player, false, "named");
+            team.setProperty(FTBChunksProperties.BLOCK_EDIT_MODE, PrivacyMode.PRIVATE);
+            checkBreak(world, player, true, "private");
+            FTBChunksWorldConfig.ALLOW_FAKE_PLAYERS.set(ProtectionPolicy.ALLOW);
+            checkBreak(world, player, false, "global allow");
+            team.setProperty(FTBChunksProperties.BLOCK_EDIT_MODE, PrivacyMode.PUBLIC);
+            FTBChunksWorldConfig.ALLOW_FAKE_PLAYERS.set(ProtectionPolicy.DENY);
+            checkBreak(world, player, true, "global deny");
+        } finally {
+            FTBChunksWorldConfig.ALLOW_FAKE_PLAYERS.set(policy);
+            team.setProperty(FTBChunksProperties.ALLOW_NAMED_FAKE_PLAYERS, names);
+            team.setProperty(FTBChunksProperties.BLOCK_EDIT_MODE, edit);
+        }
+    }
+
+    private void checkBreak(WorldServer world, net.minecraft.entity.player.EntityPlayer player, boolean denied,
+        String scenario) {
+        int x = claimX + 1;
+        var event = new BlockEvent.BreakEvent(
+            x,
+            targetY,
+            claimZ,
+            world,
+            targetBlock,
+            world.getBlockMetadata(x, targetY, claimZ),
+            player);
+        MinecraftForge.EVENT_BUS.post(event);
+        if (event.isCanceled() != denied) {
+            throw new IllegalStateException("Wrong break decision for " + scenario);
         }
     }
 

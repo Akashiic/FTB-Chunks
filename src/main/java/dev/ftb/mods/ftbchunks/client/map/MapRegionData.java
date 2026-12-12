@@ -13,6 +13,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.Executor;
 import java.util.concurrent.Semaphore;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -159,6 +160,10 @@ public class MapRegionData {
     }
 
     public void write() throws IOException {
+        write(FTBChunksClient.MAP_EXECUTOR);
+    }
+
+    void write(Executor executor) {
         Collection<MapChunk> chunkList;
         synchronized (region.dimension.getManager().lock) {
             chunkList = region.getModifiedChunks();
@@ -188,7 +193,7 @@ public class MapRegionData {
         int[] grassCopy = Arrays.copyOf(grass, grass.length);
         int[] waterCopy = Arrays.copyOf(water, water.length);
 
-        FTBChunksClient.MAP_EXECUTOR.execute(() -> {
+        executor.execute(() -> {
             try {
                 BufferedImage dataImage = new BufferedImage(512, 512, BufferedImage.TYPE_INT_ARGB);
                 BufferedImage foliageImage = new BufferedImage(512, 512, BufferedImage.TYPE_INT_RGB);
