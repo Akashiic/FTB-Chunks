@@ -1,0 +1,43 @@
+package dev.ftb.mods.ftbchunks.command;
+
+import static dev.ftb.mods.ftbchunks.command.FTBChunksCommands.executeForTeam;
+import static dev.ftb.mods.ftbchunks.command.FTBChunksCommands.selfTeam;
+
+import java.util.ArrayList;
+
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+
+import dev.ftb.mods.ftbchunks.api.ClaimResult;
+import dev.ftb.mods.ftbchunks.data.ChunkTeamDataImpl;
+import dev.ftb.mods.ftbchunks.data.ClaimedChunkImpl;
+import dev.ftb.mods.ftblibrary.modern.commands.CommandSourceStack;
+import dev.ftb.mods.ftblibrary.modern.commands.Commands;
+import dev.ftb.mods.ftblibrary.modern.network.chat.Component;
+import dev.ftb.mods.ftbteams.api.Team;
+
+public class UnclaimAllCommand {
+
+    public static LiteralArgumentBuilder<CommandSourceStack> register() {
+        return Commands.literal("unclaim_all")
+            .executes(context -> unclaimAll(context.getSource(), selfTeam(context.getSource())))
+            .then(executeForTeam(UnclaimAllCommand::unclaimAll));
+    }
+
+    static int unclaimAll(CommandSourceStack source, Team team) {
+        ChunkTeamDataImpl data = FTBChunksCommands.claimManager()
+            .getOrCreateData(team);
+
+        int unclaimed = 0;
+        for (ClaimedChunkImpl c : new ArrayList<>(data.getClaimedChunks())) {
+            ClaimResult unclaim = data.unclaim(source, c.getPos(), false);
+            if (unclaim.isSuccess()) {
+                unclaimed++;
+            }
+        }
+        data.markDirty();
+        int finalUnclaimed = unclaimed;
+        source.sendSuccess(() -> Component.translatable("ftbchunks.commands.unclaimed", finalUnclaimed), true);
+        return Command.SINGLE_SUCCESS;
+    }
+}

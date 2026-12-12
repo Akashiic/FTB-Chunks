@@ -1,0 +1,21 @@
+{
+	"modListVersion": 2,
+	"modList": [{
+		"modid": "${modId}",
+		"name": "${modName}",
+		"description": "FTB Chunks ported to Forge 1.7.10 for private tests: claim and force-load chunks with your team, protect them, and see the world on a map and minimap with waypoints. Upstream by Feed The Beast Ltd (All Rights Reserved).",
+		"version": "${modVersion}",
+		"mcversion": "${minecraftVersion}",
+		"url": "https://github.com/FTBTeam/FTB-Chunks",
+		"updateUrl": "",
+		"authorList": ["FTB Team", "1.7.10 port: Akashiic"],
+		"credits": "",
+		"logoFile": "",
+		"screenshots": [],
+		"parent": "",
+		"requiredMods": ["ftblibrary", "ftbteams"],
+		"dependencies": ["ftblibrary", "ftbteams"],
+		"dependants": [],
+		"useDependencyInformation": false
+	}]
+}

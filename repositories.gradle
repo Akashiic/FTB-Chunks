@@ -1,0 +1,16 @@
+// Add any additional repositories for your dependencies here.
+
+repositories {
+    // FTB Library and FTB Teams 1.7.10 ports, published locally first: VERSION=0.1.0-port ./gradlew publishToMavenLocal
+    // in each (the CI workflow does it from Akashiic/FTB-Library and Akashiic/FTB-Teams). Exclusive, so no remote
+    // repository is asked for them.
+    exclusiveContent {
+        forRepository {
+            mavenLocal()
+        }
+        filter {
+            includeGroup("dev.ftb.mods.ftblibrary")
+            includeGroup("dev.ftb.mods.ftbteams")
+        }
+    }
+}
